@@ -27,6 +27,9 @@ def new_story(store, query, span, ticker=None):
     if done:
         ensure_network(store, done)
         return done, True
+    running = store.find_running_job(qk, span)
+    if running:  # the same search is already being fetched: join it instead of scanning again
+        return running, True
     job_id = uuid.uuid4().hex[:12]
     store.create_job(job_id, qk, span)
     return job_id, False

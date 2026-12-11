@@ -252,6 +252,15 @@ class Store:
                                  "ORDER BY rowid DESC LIMIT 1", (qk, f"{a}..{b}")).fetchone()
         return r[0] if r else None
 
+    def find_running_job(self, qk, span, max_age_min=45):
+        """A same-search job still running (started in the last `max_age_min` minutes), so a second click joins it."""
+        a, b = _span(span)
+        cut = (datetime.now(timezone.utc) - timedelta(minutes=max_age_min)).isoformat()
+        with self._lock:
+            r = self._db.execute("SELECT job_id FROM jobs WHERE query_key=? AND span=? AND status='running' AND created_at>? "
+                                 "ORDER BY rowid DESC LIMIT 1", (qk, f"{a}..{b}", cut)).fetchone()
+        return r[0] if r else None
+
     def append_event(self, job_id, type, payload):
         with self._lock:
             seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM events WHERE job_id=?", (job_id,)).fetchone()[0]

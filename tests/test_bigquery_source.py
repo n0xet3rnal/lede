@@ -19,7 +19,7 @@ class FakeJob:
     def __init__(self, rows, est, billed):
         self._rows, self.total_bytes_processed, self.total_bytes_billed = rows, est, billed
 
-    def result(self):
+    def result(self, page_size=None):
         return self._rows
 
 

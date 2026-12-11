@@ -62,3 +62,17 @@ def test_events_threadsafe_no_gaps(tmp_path):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert [e["seq"] for e in s.events_since("j", 0)] == list(range(1, 101))
+
+
+def test_second_click_joins_the_running_search(tmp_path):
+    from src import story_jobs
+    from src.types import Span
+    from datetime import date
+    st = Store(str(tmp_path / "t.db"))
+    sp = Span(date(2026, 10, 1), date(2026, 10, 5))
+    a, cached_a = story_jobs.new_story(st, "blue wave", sp)
+    b, cached_b = story_jobs.new_story(st, "blue wave", sp)
+    assert not cached_a and cached_b and a == b
+    st.set_status(a, "failed")
+    c, cached_c = story_jobs.new_story(st, "blue wave", sp)
+    assert not cached_c and c != a

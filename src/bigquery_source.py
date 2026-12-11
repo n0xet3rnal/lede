@@ -167,7 +167,7 @@ class BigQuerySource:
             raise BudgetError(f"estimated {est} + monthly usage {used} exceeds monthly budget {monthly}", query=sql)
         job = self.client.query(sql, job_config={"dry_run": False, "params": params,
                                                  "maximum_bytes_billed": min(cap, monthly - used)})
-        rows = list(job.result())
+        rows = list(job.result(page_size=50000))
         u = self._usage()
         u[self._month()] = used + int(getattr(job, "total_bytes_billed", None) or 0)
         with open(self.usage_path, "w") as f:
