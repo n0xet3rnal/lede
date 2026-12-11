@@ -80,17 +80,17 @@
       nodes.forEach((n) => { n._y = mt + (off(n._k) - lo + 0.5) * lh; });
       let H = mt + Ln * lh + 36, ay = H - 26;
       if (lay !== "time") {
-        H = W < 560 ? 440 : 620;
-        const ps = layoutForce(nodes.map((d) => ({ id: d.id, cluster: 0 })), N.edges.map((e) => ({ a: e.a, b: e.b, sim: 0.35 + 0.65 * Math.min(1, e.weight) })), W, H, 2);
+        H = W < 560 ? 520 : Math.max(760, Math.min(1000, Math.round(innerHeight * 0.95)));
+        const ps = layoutForce(nodes.map((d) => ({ id: d.id, cluster: 0 })), N.edges.map((e) => ({ a: e.a, b: e.b, sim: 0.35 + 0.65 * Math.min(1, e.weight) })), W, H, nodes.length > 40 ? 2.8 : 2);
         nodes.forEach((d, i) => { d._x = ps[i].x; d._y = ps[i].y; });
         if (lay === "ripple") {
-          const R = Math.min(W / 2 - 90, H / 2 - 30), fm = Math.max(1, nodes[nodes.length - 1].first_hour);
+          const R = Math.min(W / 2 - 110, H / 2 - 40), fm = Math.max(1, nodes[nodes.length - 1].first_hour);
           nodes.forEach((d, i) => { const r = R * Math.sqrt(d.first_hour / fm), a = i * 2.399963 - 1.2; d._x = W / 2 + r * Math.cos(a); d._y = H / 2 + r * Math.sin(a); });
         }
         nodes.forEach((d) => { d._side = d._x > W - 150 ? -1 : d._x < 150 ? 1 : d._x >= W / 2 ? 1 : -1; });
       }
       let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Replay of which sites covered the story, by hour. Use the slider or the arrow keys to step through time."><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0L8,4L0,8z" fill="#44515E"/></marker></defs>`;
-      if (lay === "ripple") { const R = Math.min(W / 2 - 90, H / 2 - 30), fm = Math.max(1, nodes[nodes.length - 1].first_hour); [0.25, 0.5, 0.75, 1].forEach((f) => { const r = R * Math.sqrt(f); o += `<circle cx="${W / 2}" cy="${H / 2}" r="${r.toFixed(1)}" fill="none" stroke="#C3CCD5" stroke-dasharray="2 4"/><text x="${W / 2}" y="${(H / 2 - r - 4).toFixed(1)}" text-anchor="middle" style="fill:#44515E;font-size:12px">${Math.round(fm * f)} h</text>`; }); }
+      if (lay === "ripple") { const R = Math.min(W / 2 - 110, H / 2 - 40), fm = Math.max(1, nodes[nodes.length - 1].first_hour); [0.25, 0.5, 0.75, 1].forEach((f) => { const r = R * Math.sqrt(f); o += `<circle cx="${W / 2}" cy="${H / 2}" r="${r.toFixed(1)}" fill="none" stroke="#C3CCD5" stroke-dasharray="2 4"/><text x="${W / 2}" y="${(H / 2 - r - 4).toFixed(1)}" text-anchor="middle" style="fill:#44515E;font-size:12px">${Math.round(fm * f)} h</text>`; }); }
       if (lay === "time") for (let t = 0; t <= xmax; t += short ? 4 : 2) o += `<line x1="${X(t)}" x2="${X(t)}" y1="${mt - 6}" y2="${ay}" stroke="#E3E8EB"/><text x="${X(t)}" y="${ay + 18}" text-anchor="middle">${t}</text>`;
       if (lay === "time") o += `<line x1="0" x2="${W}" y1="${ay}" y2="${ay}" stroke="#121C26"/><text x="${W}" y="${ay + 32}" text-anchor="end" style="fill:#5B6772">Hours after the first sighting</text>`;
       o += `<g id="nedges">${N.edges.map((e, i) => { const A = byId[e.a], B = byId[e.b]; if (!A || !B) return ""; const dx = B._x - A._x, dy = B._y - A._y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, sx = A._x + ux * 9, sy = A._y + uy * 9, ex = B._x - ux * 12, ey = B._y - uy * 12, cx = (sx + ex) / 2 - uy * len * 0.14, cy = (sy + ey) / 2 + ux * len * 0.14, d = `M${sx.toFixed(1)},${sy.toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;

@@ -103,7 +103,7 @@ As you type, a dropdown shows how your words will be read and suggests themes. A
 
 ![Search with suggestions](docs/screenshots/readme-search.png)
 
-Options (ticker and dates) are behind the **Options** button. Pick the date range as **Ending on** a date, **Starting from** a date, or **Centred on** a date, then set the number of days (3 to 120). The default is the last 60 days, ending yesterday.
+Options (ticker and dates) are behind the **Options** button. Pick the date range as **Ending on** a date, **Starting from** a date, or **Centred on** a date, then set the number of days (3 to 730; long windows show their size first and need a confirm click above 5 GB). The default is the last 60 days, ending yesterday.
 
 ## Cost control
 

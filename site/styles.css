@@ -350,3 +350,7 @@ details.tbl .scr{border-radius:10px;border-color:var(--line)}
 .nd.dim{opacity:.18}.pulse{fill:#1F6FEB;stroke:#fff;stroke-width:1.5;pointer-events:none}
 .spd input[type=range]{width:110px;accent-color:var(--blue)}.spd output{min-width:3ch;font-variant-numeric:tabular-nums}
 .nd text{pointer-events:none}
+/* wider network: heading above, chart gets the full card width */
+#pg-src section.sec{grid-template-columns:minmax(0,1fr)}
+#pg-src .sec>header p{max-width:70ch}
+@media (min-width:1000px){.netwrap{grid-template-columns:minmax(0,1fr) 280px}}

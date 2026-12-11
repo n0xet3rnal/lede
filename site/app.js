@@ -130,7 +130,7 @@
         <label class="of">Date range
           <select id="dm"><option value="end"${S.mode === "end" ? " selected" : ""}>Ending on</option><option value="start"${S.mode === "start" ? " selected" : ""}>Starting from</option><option value="mid"${S.mode === "mid" ? " selected" : ""}>Centred on</option></select></label>
         <label class="of">Date <input id="da" type="date" value="${S.anchor}" max="${yesterday()}"></label>
-        <label class="of">Days <input id="dn" type="number" min="3" max="120" step="1" value="${S.days}" inputmode="numeric"></label>
+        <label class="of">Days <input id="dn" type="number" min="3" max="730" step="1" value="${S.days}" inputmode="numeric"></label>
         <div class="of presets" role="group" aria-label="Quick lengths">${[30, 60, 90].map((n) => `<button type="button" class="chip" data-d="${n}" aria-pressed="${S.days === n}">${n} days</button>`).join("")}</div>
         <p class="small rangeout" id="rng" aria-live="polite"></p>
       </div></form>`;
@@ -450,12 +450,12 @@
     ob.onclick = () => { S.optsOpen = !S.optsOpen; opts.hidden = !S.optsOpen; ob.setAttribute("aria-expanded", S.optsOpen); };
     const presets = () => f.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(+c.dataset.d === S.days)));
     function range() {
-      const n = Math.max(3, Math.min(120, Math.round(+dn.value) || S.days)), a0 = da.value || yesterday(), y = yesterday();
+      const n = Math.max(3, Math.min(730, Math.round(+dn.value) || S.days)), a0 = da.value || yesterday(), y = yesterday();
       let s = S.mode === "end" ? addDays(a0, -(n - 1)) : S.mode === "start" ? a0 : addDays(a0, -Math.floor(n / 2)), e = addDays(s, n - 1);
       S.clipped = e > y; if (S.clipped) { e = y; s = addDays(e, -(n - 1)); }
-      S.days = n; S.anchor = a0; S.start = s; S.end = e; presets(); sum();
+      if (document.activeElement !== dn) dn.value = n; S.days = n; S.anchor = a0; S.start = s; S.end = e; presets(); sum();
     }
-    dm.onchange = () => { S.mode = dm.value; range(); }; da.onchange = range; dn.oninput = range;
+    dn.onblur = () => { range(); dn.value = S.days; }; dm.onchange = () => { S.mode = dm.value; range(); }; da.onchange = range; dn.oninput = range;
     f.querySelectorAll(".chip").forEach((c) => (c.onclick = () => { dn.value = c.dataset.d; range(); }));
     tk.oninput = () => { S.ticker = tk.value.trim().toUpperCase(); sum(); };
     range();
