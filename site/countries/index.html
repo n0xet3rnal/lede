@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>GDELT coverage network</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <input id="q" placeholder="query" value="">
+  <input id="start" type="date" value="2024-01-01"> <input id="end" type="date" value="2024-03-01">
+  <button id="go">Run</button>
+  <div id="bar"><div id="fill"></div></div><span id="prog"></span><span id="status"></span>
+  <span id="error"></span>
+</header>
+<main><div id="cy"></div>
+<aside id="side"><div id="excluded"></div><div id="detail">Click a node.</div></aside></main>
+<script src="vendor/cytoscape.min.js"></script>
+<script src="reducer.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="quality.js"></script>
+</body></html>

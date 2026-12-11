@@ -1,0 +1,799 @@
+{
+ "angles": {
+  "clusters": [
+   {
+    "id": 0,
+    "label": "Public sector, Econ bankruptcy, Tax finance",
+    "size": 10,
+    "top_themes": [
+     "Public sector",
+     "Econ bankruptcy",
+     "Tax finance"
+    ]
+   },
+   {
+    "id": 1,
+    "label": "Media social, Science artificial intelligence, Information and communication technologies",
+    "size": 10,
+    "top_themes": [
+     "Media social",
+     "Science artificial intelligence",
+     "Information and communication technologies"
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "a": "fin0.com",
+    "b": "fin5.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin0.com",
+    "b": "fin6.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin0.com",
+    "b": "fin7.com",
+    "sim": 0.966
+   },
+   {
+    "a": "fin0.com",
+    "b": "fin8.com",
+    "sim": 0.966
+   },
+   {
+    "a": "fin0.com",
+    "b": "fin9.com",
+    "sim": 0.967
+   },
+   {
+    "a": "fin1.com",
+    "b": "fin5.com",
+    "sim": 0.969
+   },
+   {
+    "a": "fin1.com",
+    "b": "fin6.com",
+    "sim": 0.968
+   },
+   {
+    "a": "fin1.com",
+    "b": "fin7.com",
+    "sim": 0.968
+   },
+   {
+    "a": "fin1.com",
+    "b": "fin8.com",
+    "sim": 0.968
+   },
+   {
+    "a": "fin1.com",
+    "b": "fin9.com",
+    "sim": 0.969
+   },
+   {
+    "a": "fin2.com",
+    "b": "fin5.com",
+    "sim": 0.968
+   },
+   {
+    "a": "fin2.com",
+    "b": "fin6.com",
+    "sim": 0.966
+   },
+   {
+    "a": "fin2.com",
+    "b": "fin7.com",
+    "sim": 0.968
+   },
+   {
+    "a": "fin2.com",
+    "b": "fin8.com",
+    "sim": 0.967
+   },
+   {
+    "a": "fin2.com",
+    "b": "fin9.com",
+    "sim": 0.968
+   },
+   {
+    "a": "fin3.com",
+    "b": "fin5.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin3.com",
+    "b": "fin6.com",
+    "sim": 0.964
+   },
+   {
+    "a": "fin3.com",
+    "b": "fin7.com",
+    "sim": 0.963
+   },
+   {
+    "a": "fin3.com",
+    "b": "fin8.com",
+    "sim": 0.963
+   },
+   {
+    "a": "fin3.com",
+    "b": "fin9.com",
+    "sim": 0.967
+   },
+   {
+    "a": "fin4.com",
+    "b": "fin5.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin4.com",
+    "b": "fin6.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin4.com",
+    "b": "fin7.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin4.com",
+    "b": "fin8.com",
+    "sim": 0.966
+   },
+   {
+    "a": "fin4.com",
+    "b": "fin9.com",
+    "sim": 0.965
+   },
+   {
+    "a": "fin5.com",
+    "b": "fin6.com",
+    "sim": 1.0
+   },
+   {
+    "a": "fin5.com",
+    "b": "fin7.com",
+    "sim": 0.999
+   },
+   {
+    "a": "fin5.com",
+    "b": "fin8.com",
+    "sim": 0.999
+   },
+   {
+    "a": "fin5.com",
+    "b": "fin9.com",
+    "sim": 0.999
+   },
+   {
+    "a": "fin6.com",
+    "b": "fin7.com",
+    "sim": 0.999
+   },
+   {
+    "a": "fin6.com",
+    "b": "fin8.com",
+    "sim": 0.999
+   },
+   {
+    "a": "fin6.com",
+    "b": "fin9.com",
+    "sim": 0.998
+   },
+   {
+    "a": "fin7.com",
+    "b": "fin8.com",
+    "sim": 1.0
+   },
+   {
+    "a": "fin7.com",
+    "b": "fin9.com",
+    "sim": 0.998
+   },
+   {
+    "a": "fin8.com",
+    "b": "fin9.com",
+    "sim": 0.998
+   },
+   {
+    "a": "tech10.com",
+    "b": "tech15.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech10.com",
+    "b": "tech16.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech10.com",
+    "b": "tech17.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech10.com",
+    "b": "tech18.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech10.com",
+    "b": "tech19.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech11.com",
+    "b": "tech15.com",
+    "sim": 0.965
+   },
+   {
+    "a": "tech11.com",
+    "b": "tech16.com",
+    "sim": 0.966
+   },
+   {
+    "a": "tech11.com",
+    "b": "tech17.com",
+    "sim": 0.963
+   },
+   {
+    "a": "tech11.com",
+    "b": "tech18.com",
+    "sim": 0.964
+   },
+   {
+    "a": "tech11.com",
+    "b": "tech19.com",
+    "sim": 0.966
+   },
+   {
+    "a": "tech12.com",
+    "b": "tech15.com",
+    "sim": 0.967
+   },
+   {
+    "a": "tech12.com",
+    "b": "tech16.com",
+    "sim": 0.964
+   },
+   {
+    "a": "tech12.com",
+    "b": "tech17.com",
+    "sim": 0.966
+   },
+   {
+    "a": "tech12.com",
+    "b": "tech18.com",
+    "sim": 0.963
+   },
+   {
+    "a": "tech12.com",
+    "b": "tech19.com",
+    "sim": 0.965
+   },
+   {
+    "a": "tech13.com",
+    "b": "tech15.com",
+    "sim": 0.97
+   },
+   {
+    "a": "tech13.com",
+    "b": "tech16.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech13.com",
+    "b": "tech17.com",
+    "sim": 0.968
+   },
+   {
+    "a": "tech13.com",
+    "b": "tech18.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech13.com",
+    "b": "tech19.com",
+    "sim": 0.969
+   },
+   {
+    "a": "tech14.com",
+    "b": "tech15.com",
+    "sim": 0.967
+   },
+   {
+    "a": "tech14.com",
+    "b": "tech16.com",
+    "sim": 0.963
+   },
+   {
+    "a": "tech14.com",
+    "b": "tech17.com",
+    "sim": 0.966
+   },
+   {
+    "a": "tech14.com",
+    "b": "tech18.com",
+    "sim": 0.961
+   },
+   {
+    "a": "tech14.com",
+    "b": "tech19.com",
+    "sim": 0.963
+   },
+   {
+    "a": "tech15.com",
+    "b": "tech16.com",
+    "sim": 0.998
+   },
+   {
+    "a": "tech15.com",
+    "b": "tech17.com",
+    "sim": 0.999
+   },
+   {
+    "a": "tech15.com",
+    "b": "tech18.com",
+    "sim": 0.997
+   },
+   {
+    "a": "tech15.com",
+    "b": "tech19.com",
+    "sim": 0.998
+   },
+   {
+    "a": "tech16.com",
+    "b": "tech17.com",
+    "sim": 0.995
+   },
+   {
+    "a": "tech16.com",
+    "b": "tech18.com",
+    "sim": 0.995
+   },
+   {
+    "a": "tech16.com",
+    "b": "tech19.com",
+    "sim": 0.998
+   },
+   {
+    "a": "tech17.com",
+    "b": "tech18.com",
+    "sim": 0.997
+   },
+   {
+    "a": "tech17.com",
+    "b": "tech19.com",
+    "sim": 0.997
+   },
+   {
+    "a": "tech18.com",
+    "b": "tech19.com",
+    "sim": 0.997
+   }
+  ],
+  "low_confidence": false,
+  "nodes": [
+   {
+    "articles": 19,
+    "cluster": 0,
+    "id": "fin0.com"
+   },
+   {
+    "articles": 20,
+    "cluster": 0,
+    "id": "fin1.com"
+   },
+   {
+    "articles": 20,
+    "cluster": 0,
+    "id": "fin2.com"
+   },
+   {
+    "articles": 20,
+    "cluster": 0,
+    "id": "fin3.com"
+   },
+   {
+    "articles": 22,
+    "cluster": 0,
+    "id": "fin4.com"
+   },
+   {
+    "articles": 23,
+    "cluster": 0,
+    "id": "fin5.com"
+   },
+   {
+    "articles": 21,
+    "cluster": 0,
+    "id": "fin6.com"
+   },
+   {
+    "articles": 15,
+    "cluster": 0,
+    "id": "fin7.com"
+   },
+   {
+    "articles": 20,
+    "cluster": 0,
+    "id": "fin8.com"
+   },
+   {
+    "articles": 19,
+    "cluster": 0,
+    "id": "fin9.com"
+   },
+   {
+    "articles": 18,
+    "cluster": 1,
+    "id": "tech10.com"
+   },
+   {
+    "articles": 23,
+    "cluster": 1,
+    "id": "tech11.com"
+   },
+   {
+    "articles": 16,
+    "cluster": 1,
+    "id": "tech12.com"
+   },
+   {
+    "articles": 20,
+    "cluster": 1,
+    "id": "tech13.com"
+   },
+   {
+    "articles": 20,
+    "cluster": 1,
+    "id": "tech14.com"
+   },
+   {
+    "articles": 19,
+    "cluster": 1,
+    "id": "tech15.com"
+   },
+   {
+    "articles": 22,
+    "cluster": 1,
+    "id": "tech16.com"
+   },
+   {
+    "articles": 18,
+    "cluster": 1,
+    "id": "tech17.com"
+   },
+   {
+    "articles": 22,
+    "cluster": 1,
+    "id": "tech18.com"
+   },
+   {
+    "articles": 18,
+    "cluster": 1,
+    "id": "tech19.com"
+   }
+  ],
+  "status": "ok"
+ },
+ "billing": {
+  "billed_bytes": 1031000000,
+  "estimate_bytes": 1031000000,
+  "tier": "angles"
+ },
+ "roles": {
+  "counts": {
+   "breaker": 4,
+   "fast": 9,
+   "late": 7,
+   "oneoff": 0
+  },
+  "nodes": [
+   {
+    "articles": 28,
+    "days_active": 3,
+    "first_hour": 0.0,
+    "id": "fin0.com",
+    "role": "breaker"
+   },
+   {
+    "articles": 28,
+    "days_active": 3,
+    "first_hour": 1.0,
+    "id": "fin1.com",
+    "role": "breaker"
+   },
+   {
+    "articles": 28,
+    "days_active": 3,
+    "first_hour": 2.0,
+    "id": "fin2.com",
+    "role": "breaker"
+   },
+   {
+    "articles": 26,
+    "days_active": 3,
+    "first_hour": 6.0,
+    "id": "fin3.com",
+    "role": "breaker"
+   },
+   {
+    "articles": 25,
+    "days_active": 3,
+    "first_hour": 10.0,
+    "id": "fin4.com",
+    "role": "fast"
+   },
+   {
+    "articles": 25,
+    "days_active": 3,
+    "first_hour": 11.0,
+    "id": "fin5.com",
+    "role": "fast"
+   },
+   {
+    "articles": 24,
+    "days_active": 3,
+    "first_hour": 12.0,
+    "id": "fin6.com",
+    "role": "fast"
+   },
+   {
+    "articles": 23,
+    "days_active": 3,
+    "first_hour": 16.0,
+    "id": "fin7.com",
+    "role": "fast"
+   },
+   {
+    "articles": 23,
+    "days_active": 3,
+    "first_hour": 17.0,
+    "id": "fin8.com",
+    "role": "fast"
+   },
+   {
+    "articles": 22,
+    "days_active": 3,
+    "first_hour": 18.0,
+    "id": "fin9.com",
+    "role": "fast"
+   },
+   {
+    "articles": 21,
+    "days_active": 3,
+    "first_hour": 22.0,
+    "id": "tech10.com",
+    "role": "fast"
+   },
+   {
+    "articles": 21,
+    "days_active": 3,
+    "first_hour": 23.0,
+    "id": "tech11.com",
+    "role": "fast"
+   },
+   {
+    "articles": 20,
+    "days_active": 2,
+    "first_hour": 24.0,
+    "id": "tech12.com",
+    "role": "fast"
+   },
+   {
+    "articles": 19,
+    "days_active": 2,
+    "first_hour": 28.0,
+    "id": "tech13.com",
+    "role": "late"
+   },
+   {
+    "articles": 14,
+    "days_active": 2,
+    "first_hour": 44.0,
+    "id": "tech14.com",
+    "role": "late"
+   },
+   {
+    "articles": 13,
+    "days_active": 2,
+    "first_hour": 45.0,
+    "id": "tech15.com",
+    "role": "late"
+   },
+   {
+    "articles": 13,
+    "days_active": 2,
+    "first_hour": 46.0,
+    "id": "tech16.com",
+    "role": "late"
+   },
+   {
+    "articles": 13,
+    "days_active": 2,
+    "first_hour": 47.0,
+    "id": "tech17.com",
+    "role": "late"
+   },
+   {
+    "articles": 12,
+    "days_active": 1,
+    "first_hour": 48.0,
+    "id": "tech18.com",
+    "role": "late"
+   },
+   {
+    "articles": 12,
+    "days_active": 1,
+    "first_hour": 49.0,
+    "id": "tech19.com",
+    "role": "late"
+   }
+  ],
+  "window": {
+   "end": "2024-03-04T00:00",
+   "hours": 72,
+   "start": "2024-03-01T00:00"
+  }
+ },
+ "tone": {
+  "bands": {
+   "negative": 10,
+   "neutral": 0,
+   "positive": 10
+  },
+  "nodes": [
+   {
+    "band": "positive",
+    "id": "tech11.com",
+    "mean": 1.515,
+    "n": 23,
+    "std": 0.85
+   },
+   {
+    "band": "negative",
+    "id": "fin5.com",
+    "mean": -2.152,
+    "n": 23,
+    "std": 0.892
+   },
+   {
+    "band": "positive",
+    "id": "tech18.com",
+    "mean": 1.513,
+    "n": 22,
+    "std": 0.785
+   },
+   {
+    "band": "negative",
+    "id": "fin4.com",
+    "mean": -1.751,
+    "n": 22,
+    "std": 0.72
+   },
+   {
+    "band": "positive",
+    "id": "tech16.com",
+    "mean": 0.83,
+    "n": 22,
+    "std": 0.973
+   },
+   {
+    "band": "negative",
+    "id": "fin6.com",
+    "mean": -2.231,
+    "n": 21,
+    "std": 0.918
+   },
+   {
+    "band": "negative",
+    "id": "fin2.com",
+    "mean": -2.023,
+    "n": 20,
+    "std": 0.842
+   },
+   {
+    "band": "negative",
+    "id": "fin1.com",
+    "mean": -1.747,
+    "n": 20,
+    "std": 0.654
+   },
+   {
+    "band": "positive",
+    "id": "tech14.com",
+    "mean": 1.005,
+    "n": 20,
+    "std": 0.784
+   },
+   {
+    "band": "negative",
+    "id": "fin3.com",
+    "mean": -1.719,
+    "n": 20,
+    "std": 0.686
+   },
+   {
+    "band": "negative",
+    "id": "fin8.com",
+    "mean": -2.311,
+    "n": 20,
+    "std": 0.841
+   },
+   {
+    "band": "positive",
+    "id": "tech13.com",
+    "mean": 1.435,
+    "n": 20,
+    "std": 0.661
+   },
+   {
+    "band": "negative",
+    "id": "fin0.com",
+    "mean": -2.097,
+    "n": 19,
+    "std": 0.694
+   },
+   {
+    "band": "positive",
+    "id": "tech15.com",
+    "mean": 1.909,
+    "n": 19,
+    "std": 0.71
+   },
+   {
+    "band": "negative",
+    "id": "fin9.com",
+    "mean": -2.353,
+    "n": 19,
+    "std": 0.882
+   },
+   {
+    "band": "positive",
+    "id": "tech10.com",
+    "mean": 1.479,
+    "n": 18,
+    "std": 0.96
+   },
+   {
+    "band": "positive",
+    "id": "tech19.com",
+    "mean": 1.557,
+    "n": 18,
+    "std": 0.579
+   },
+   {
+    "band": "positive",
+    "id": "tech17.com",
+    "mean": 1.439,
+    "n": 18,
+    "std": 0.818
+   },
+   {
+    "band": "positive",
+    "id": "tech12.com",
+    "mean": 1.756,
+    "n": 16,
+    "std": 0.752
+   },
+   {
+    "band": "negative",
+    "id": "fin7.com",
+    "mean": -1.699,
+    "n": 15,
+    "std": 1.019
+   }
+  ],
+  "spread": 1.748,
+  "status": "ok"
+ },
+ "v": 1,
+ "window": {
+  "days": 3,
+  "end": "2024-03-03",
+  "start": "2024-03-01"
+ }
+}

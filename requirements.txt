@@ -1,0 +1,12 @@
+# runtime. Setup: pip install -r requirements.txt && gcloud auth application-default login && cp .env.example .env
+requests>=2.32
+pandas>=2.3
+numpy>=2.4
+scipy>=1.17
+networkx>=3.6
+scikit-learn>=1.8
+fastapi>=0.136
+uvicorn>=0.44
+yfinance>=1.6
+google-cloud-bigquery>=3.47
+google-auth>=2.56

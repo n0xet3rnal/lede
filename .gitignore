@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+*.db
+*.log
+.venv/
+venv/
+.env
+bq_usage.json
+cache/
+node_modules/
+reports/
+
+.shots/

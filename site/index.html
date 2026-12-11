@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lede</title>
+<meta name="description" content="Lede shows how a news story rises and fades: how much attention it got, which sites covered it first, and whether the stock market moved.">
+<meta name="theme-color" content="#F5F7F8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="mast">
+  <a class="mark" href="./" aria-label="Lede, new search">Lede</a>
+  <span class="demo" id="demo" hidden>Demo data</span>
+  <a class="newsearch" id="newsearch" href="./" hidden>New search</a>
+</header>
+<main id="app" tabindex="-1"><noscript><p class="screen">Lede needs JavaScript to draw its charts. Please turn it on and reload.</p></noscript></main>
+<footer class="colophon">
+  <p><b>Lede.</b> Data: <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener">The GDELT Project</a>, an open archive of news coverage. Attention is the share of all articles that mention your search, so busy news days do not inflate it.</p>
+</footer>
+<div class="tip" id="tip" role="status" hidden></div>
+<script src="sample.js"></script>
+<script src="sample_clusters.js"></script>
+<script src="charts.js"></script>
+<script src="network.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
