@@ -173,3 +173,9 @@ def test_bulk_source_one_query_and_resume(baseline):
     src2 = BulkFake()
     run(src2, st)
     assert src2.bulk_calls == 0
+
+
+def test_responses_are_gzipped():
+    c = TestClient(create_app(FakeSource(), Store(), background=False))
+    r = c.get("/openapi.json", headers={"accept-encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip" and r.json()["info"]["title"] == "Lede"

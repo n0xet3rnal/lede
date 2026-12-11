@@ -47,13 +47,13 @@ def test_polish_plurals_and_capitalised_notes(browser, base, k):  # noqa: F811
     page.goto(f"{base}/?mock=1&state=story")
     story_ready(page)
     page.wait_for_selector(".first li")
-    txt = page.inner_text("body")
+    txt = page.inner_text("body").replace("\xa0", " ")
     assert not re.search(r"\b1 (days|sites|surges|articles|groups)\b", txt), re.findall(r"\b1 \w+", txt)
     d, s, a, g = ("day", "site", "article", "surge") if k == 1 else ("days", "sites", "articles", "surges")
     assert f"{k} {d}" in txt and f"{k} {s}" in txt and f"{k} {a}, {k} {g}" in txt
     assert "Order is as seen" in txt and "order is as seen" not in txt
     assert not re.search(r"(^|\n)[a-z]", page.inner_text(".verdict").split("\n")[0]), page.inner_text(".verdict")
-    assert page.evaluate("[Lede.pl(1,'day'), Lede.pl(2,'day'), Lede.pl(1,'one-off','one-offs'), Lede.pl(0,'site')]") == ["1 day", "2 days", "1 one-off", "0 sites"]
+    assert page.evaluate("[Lede.pl(1,'day'), Lede.pl(2,'day'), Lede.pl(1,'one-off','one-offs'), Lede.pl(0,'site')]").__class__([x.replace("\xa0", " ") for x in page.evaluate("[Lede.pl(1,'day'), Lede.pl(2,'day'), Lede.pl(1,'one-off','one-offs'), Lede.pl(0,'site')]")]) == ["1 day", "2 days", "1 one-off", "0 sites"]
 
 
 @pytest.mark.parametrize("gap", [0, 1, 2])
@@ -69,7 +69,7 @@ def test_polish_attention_labels_do_not_collide(browser, base, gap):  # noqa: F8
         _serve_sample(page, ev)
         page.goto(f"{base}/?mock=1&state=story")
         story_ready(page)
-        txt = page.inner_text("#cchart")
+        txt = page.inner_text("#cchart").replace("\xa0", " ")
         assert "Onset," not in txt
         if gap:
             assert "Starts Oct 2" in txt and "peaks Oct 22" in txt

@@ -105,20 +105,16 @@ class Store:
 
     # --- story layer: day-granular coverage on fetch_log (country='*') + hourly/theme tables ---
     def missing_days(self, qk, kind, span):
-        """None if fully covered, else ONE contiguous (start,end) of days to fetch (no last-day refetch, unlike missing_range)."""
-        a, b = _span(span)
-        log = self.fetch_log(qk, "*", kind)
-        if not log:
-            return span.start, span.end
-        lo, hi = min(l["start"] for l in log), max(l["end"] for l in log)
-        if lo <= a and b <= hi:
-            return None
-        # ponytail: one contiguous [lo,hi]; gaps / both-side extension refetch the whole span
-        if lo <= a <= hi:
-            return date.fromisoformat(hi) + timedelta(days=1), span.end
-        if a < lo and lo <= b <= hi:
-            return span.start, date.fromisoformat(lo) - timedelta(days=1)
-        return span.start, span.end
+        """None if every day is covered, else ONE contiguous (start,end) spanning the uncovered days.
+        Coverage is the exact union of logged ranges, so a gap between two cached blocks is never mistaken for cached data."""
+        a, b = (date.fromisoformat(x) for x in _span(span))
+        cov = set()
+        for l in self.fetch_log(qk, "*", kind):
+            d, e = date.fromisoformat(l["start"]), date.fromisoformat(l["end"])
+            cov.update(d + timedelta(days=i) for i in range((e - d).days + 1))
+        miss = [a + timedelta(days=i) for i in range((b - a).days + 1) if a + timedelta(days=i) not in cov]
+        # ponytail: one query over the hull of the holes; holes on both sides of a cached middle re-scan that middle. Split into two queries if that ever matters.
+        return (miss[0], miss[-1]) if miss else None
 
     def mark_covered(self, qk, kind, span):
         a, b = _span(span)

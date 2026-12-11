@@ -170,3 +170,26 @@ def test_dl10_today_not_marked_covered():
     assert s.estimate_story(Q, sp)["new_days"] == 1
     s.fetch_story(Q, sp)
     assert "TIMESTAMP('2025-01-01')" in c.real()[-1][0]
+
+
+def test_dl06_repeat_estimates_share_one_dry_run():
+    """Estimate, gate and pre-flight ask for the same dry run: only the first goes to Google."""
+    c = StoryFake(per_day=1_000_000)
+    s = make(c)
+    s.estimate_story(Q, A)
+    n = len(c.calls)
+    s.estimate_story(Q, A)
+    s.estimate_story(Q, A)
+    assert len(c.calls) == n
+    s.estimate_story(Q, A2)  # a different window is a different query
+    assert len(c.calls) > n
+
+
+def test_dl07_gap_between_cached_blocks_is_fetched():
+    """Two separate cached blocks must not make the days between them look cached (they used to read as zero coverage)."""
+    c = StoryFake(per_day=1_000_000)
+    s = make(c)
+    s.fetch_story(Q, Span(date(2024, 1, 1), date(2024, 1, 5)))
+    s.fetch_story(Q, Span(date(2024, 1, 9), date(2024, 1, 12)))
+    e = s.estimate_story(Q, Span(date(2024, 1, 1), date(2024, 1, 12)))
+    assert e["new_days"] == 3 and e["cached_days"] == 9 and e["match_bytes"] == 3e6

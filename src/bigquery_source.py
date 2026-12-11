@@ -5,6 +5,7 @@ The injected client exposes .query(sql, job_config) -> job; job_config is a plai
 converts it to google QueryJobConfig. google-cloud-bigquery is imported lazily in make_bigquery_source only."""
 import json
 import re
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
@@ -154,9 +155,16 @@ class BigQuerySource:
     def _month(self):
         return datetime.now(timezone.utc).strftime("%Y-%m")
 
+    _DRY_TTL = 600  # seconds; a Run click repeats the estimate several times, each one a network round trip to Google
+
     def _dry(self, sql, params):
+        key, now = (sql, repr(params)), time.monotonic()
+        memo = self.__dict__.setdefault("_dry_memo", {})
+        if key in memo and now - memo[key][0] < self._DRY_TTL:
+            return memo[key][1]
         job = self.client.query(sql, job_config={"dry_run": True, "use_query_cache": False, "params": params})
-        return int(job.total_bytes_processed)
+        memo[key] = (now, int(job.total_bytes_processed))
+        return memo[key][1]
 
     def _run(self, sql, params=()):
         if "_PARTITIONTIME" not in sql:

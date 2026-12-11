@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -41,7 +42,8 @@ class JobIn(BaseModel):
 
 
 def create_app(source, store, background=True, story=None):
-    app = FastAPI(title="GDELT coverage network")
+    app = FastAPI(title="Lede")
+    app.add_middleware(GZipMiddleware, minimum_size=1024)  # JSON events and JS shrink ~5x
 
     @app.post("/jobs")
     def post_job(body: JobIn):

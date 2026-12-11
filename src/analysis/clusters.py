@@ -53,7 +53,8 @@ def role_rows(d, on):
     first_hour = hours after `on` of the domain's 2nd article (sources.first_seen). A domain with no coverage in the window is absent (not rated)."""
     if d.empty:
         return []
-    g = d.groupby("domain").agg(art=("n", "sum"), days=("ts", lambda t: t.dt.normalize().nunique()), hours=("ts", lambda t: t.dt.floor("h").nunique()))
+    # built-in "nunique" on precomputed columns: ~20x faster than a Python lambda per domain
+    g = d.assign(_day=d["ts"].dt.normalize(), _hr=d["ts"].dt.floor("h")).groupby("domain").agg(art=("n", "sum"), days=("_day", "nunique"), hours=("_hr", "nunique"))
     g["first"] = sources.first_seen(d)
     out = []
     for dom_, r in g.iterrows():

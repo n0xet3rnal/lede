@@ -5,7 +5,7 @@
   const L = (window.Lede = window.Lede || {});
   const $ = (s, r) => (r || document).querySelector(s);
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const fd = (iso, y) => { if (!iso) return ""; const a = String(iso).slice(0, 10).split("-"); return MON[a[1] - 1] + " " + (+a[2]) + (y ? ", " + a[0] : ""); };
+  const fd = (iso, y) => { if (!iso) return ""; const a = String(iso).slice(0, 10).split("-"); return MON[a[1] - 1] + "\u00a0" + (+a[2]) + (y ? ", " + a[0] : ""); };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const cap = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
   const nice = (x) => { const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
@@ -14,7 +14,7 @@
   const SVGNS = "http://www.w3.org/2000/svg";
   const GB = (b) => (b / 1e9).toFixed(b < 1e10 ? 2 : 0);
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const pl = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s"); // "1 day", "2 days"
+  const pl = (n, one, many) => n.toLocaleString("en-US") + "\u00a0" + (n === 1 ? one : many || one + "s"); // "1 day", "2 days"
   Object.assign(L, { $, fd, esc, cap, nice, f1, fin, SVGNS, GB, reduced, MON, pl });
 
   /* ---------- plumbing ---------- */

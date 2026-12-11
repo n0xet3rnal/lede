@@ -6,7 +6,7 @@ Type a topic. Lede reads the open GDELT news archive and draws one page: how big
 
 ![A Lede story page](docs/screenshots/readme-top.png)
 
-*Example: "blue wave" around the 2026 US midterms ([full page](docs/screenshots/readme-story.png)). The surge starts Nov 4, peaks Nov 5 and halves within a day. 1,084 sites covered it. Cost: 1.65 GB of BigQuery scanning.*
+*Example: "blue wave" around the 2026 US midterms. [See the full page.](docs/screenshots/readme-story.png)*
 
 ## Contents
 
@@ -43,11 +43,11 @@ python app.py --demo
 
 Your browser opens on `http://127.0.0.1:8000`. Search for anything. The demo shows a "Demo data" badge.
 
-Developed and tested on Python 3.13.
+Tested on Python 3.13.
 
 ## Use your own Google account
 
-Real data comes from GDELT's public BigQuery dataset. Google gives every account 1 TB of free queries per month. Lede stops far below that.
+Real data comes from GDELT's public BigQuery dataset. Google gives every account 1 TB of free queries per month. Lede also sets its own, lower monthly cap.
 
 1. **Create a Google Cloud project.** Open the [Cloud console](https://console.cloud.google.com/), make a project and copy its project ID. Billing is not needed to stay in the free tier.
 2. **Enable the BigQuery API** for that project.
@@ -86,9 +86,7 @@ Whole-word matching means `apple` does not match `pineapple`, and `ai` does not 
 
 As you type, a dropdown shows how your words will be read and suggests themes. After a run, a **What matched** list shows example article URLs, so you can check the search found what you meant.
 
-![Search with suggestions](docs/screenshots/demo-search.png)
-
-*Demo data.*
+![Search with suggestions](docs/screenshots/readme-search.png)
 
 Options (ticker and dates) are behind the **Options** button. The default window is the last 60 days.
 
@@ -104,15 +102,8 @@ BigQuery bills by how much data a query scans, not by how many rows match. Lede 
 
 ![The cost preview](docs/screenshots/readme-preview.png)
 
-*Shown for the blue wave run, which was already saved, so it costs nothing. A new search shows its estimated GB here.*
+This search was already saved, so it shows 0.00 GB. A new search shows its estimated size here.
 
-Measured costs, from real runs:
-
-| Run | Scanned |
-|---|---|
-| Story, 45 days (`"blue wave"`) | 1.65 GB |
-| Tone, 3 days | about 0.2 GB |
-| Angles, 3 days | about 1.3 GB |
 
 ## Features
 
@@ -144,8 +135,6 @@ Each dot is a site, placed by when it first covered the story. Press **Play** to
 
 ![Angles view](docs/screenshots/readme-angles.png)
 
-*Both from the same "blue wave" run, Nov 4 to 6, 2026.*
-
 **Useful for.** Seeing whether finance outlets and general outlets frame the same event differently.
 
 ### 4. Did the market react?
@@ -154,7 +143,7 @@ Pick a ticker. Lede shows its price, the attention curve and trading volume agai
 
 **Useful for.** A quick check of whether news attention lines up with trading activity.
 
-**Important.** One surge is too few to test. Lede says so in plain words instead of showing a made-up result. In the blue wave example, SPY volume ran about 2.1 times normal in the three days after the surge. That is a description, not a finding.
+**Note.** One surge is too few to test. Lede says so and shows only a description, such as "volume ran about 2 times normal", instead of a made-up result.
 
 ## Limits
 
