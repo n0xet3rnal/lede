@@ -142,7 +142,7 @@ def _lifecycle(idx, s, c=None):
     z = np.fmax(zscores(s), rz)
     z = np.where(np.isfinite(z), z, -np.inf)
     clusters, cur = [], []
-    for i in np.flatnonzero(z > Z_SPIKE):  # same merge rule as analysis.find_spikes
+    for i in np.flatnonzero(z > Z_SPIKE):  # neighbouring spikes merge into one
         if cur and i - cur[-1] > SPIKE_MERGE_DAYS:
             clusters.append(cur)
             cur = []

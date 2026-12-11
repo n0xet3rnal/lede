@@ -331,7 +331,7 @@ def test_cl18_run_clusters_confirm_error_event():
 def test_cl19_server_paths():
     """CL-19: estimate endpoint, 200 run, 409 with estimate, 400 window>7 / bad tier, 404 unknown job."""
     c, s, jid = story_env()
-    cli = TestClient(create_app(None, s.store, background=False, story=s))
+    cli = TestClient(create_app(s.store, s, background=False))
     r = cli.get("/clusters/estimate", params={"job_id": jid, "tier": "tone"})
     assert r.status_code == 200 and r.json()["tier"] == "tone" and r.json()["window"]["days"] == 3 and r.json()["new_days"] == 3
     n_real = len(c.real())

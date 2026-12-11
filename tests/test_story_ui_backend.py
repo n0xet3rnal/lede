@@ -77,7 +77,7 @@ def test_suggest_and_estimate():
     st = Store()
     st.put_theme_day(pd.DataFrame({"day": pd.to_datetime(["2026-12-01"] * 2, utc=True),
                                    "theme": ["ECON_INFLATION", "WB_698_TRADE"], "n": [900, 100]}))
-    c = TestClient(create_app(None, st, background=False, story=FakeStory()))
+    c = TestClient(create_app(st, FakeStory(), background=False))
     r = c.get("/suggest", params={"q": "inflation"}).json()
     assert r["v"] == 1 and r["parsed"]["mode"] == "words" and r["parsed"]["hint"]
     assert r["themes"] == [{"theme": "ECON_INFLATION", "label": "Economic inflation", "n": 900}]
@@ -89,3 +89,9 @@ def test_suggest_and_estimate():
     e = c.get("/estimate", params={"query": "x", "start": "2026-10-01", "end": "2026-11-29"}).json()
     assert e["total_bytes"] and e["month_budget_bytes"] > e["month_used_bytes"]
     assert plain_theme("WB_696_PUBLIC_SECTOR") == "Public sector" and plain_theme("ECON_INFLATION") == "Economic inflation"
+
+
+def test_responses_are_gzipped():
+    c = TestClient(create_app(Store(), FakeStory()))
+    r = c.get("/openapi.json", headers={"accept-encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip" and r.json()["info"]["title"] == "Lede"

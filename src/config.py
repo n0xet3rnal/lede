@@ -2,29 +2,13 @@
 SEED = 1234
 SCHEMA_VERSION = 1
 
-# Client / scheduler
-MIN_SPACING = 6.0          # seconds between HTTP calls (GDELT asks for 1 per 5 s)
-BACKOFF_BASE = 10.0        # seconds; doubles per retry
-BACKOFF_CAP = 120.0
-BACKOFF_JITTER = 0.25      # +/- fraction
-MAX_RETRIES = 4
-REQUEST_TIMEOUT = 30.0
-
-# Priorities (lower = more urgent)
-P0, P1, P2, P3 = 0, 1, 2, 3
-
 # Analysis
 Z_WINDOW = 30
 Z_SPIKE = 2.0
 SPIKE_MERGE_DAYS = 5
-MIN_MEAN_DAILY_COUNT = 5.0   # eligibility: mean daily article count
-MIN_NONZERO_DAY_SHARE = 0.5  # eligibility: share of days with count > 0
 NULL_SHIFTS = 200
 NULL_PERCENTILE = 95
 MIN_EDGE_WEIGHT = 0.2        # practical-significance floor on top of the null (S1-35: ~20 noise pairs, 5% null alone leaks)
-MIN_DAYS_PRESENT = 0.9
-
-API_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 
 # BigQuery source (cost guard, S3-21)
 BQ_TABLE = "gdelt-bq.gdeltv2.gkg_partitioned"
@@ -43,11 +27,9 @@ CLUSTER_MAX_DAYS = 7
 CLUSTER_MIN_DOMAIN_ARTICLES = 3  # server-side floor: domain needs >= this many articles in the fetched range
 CLUSTER_MIN_THEME_COUNT = 2      # server-side floor per (domain, day, theme)
 
-
 # --- env overrides (README/.env.example): optional .env in the repo root; real environment variables win ---
 import os as _os
 from pathlib import Path as _Path
-
 
 def load_env(path=None, environ=None):
     """Tiny .env parser (KEY=VALUE, '#' comments, optional quotes). Never overrides variables already set. -> keys loaded."""
@@ -73,7 +55,6 @@ def load_env(path=None, environ=None):
             got.append(k)
     return got
 
-
 def apply_env(environ=None):
     """Re-read the BQ_* limits from the environment into this module (GB are 10**9 bytes). Bad values are ignored."""
     environ = _os.environ if environ is None else environ
@@ -88,7 +69,6 @@ def apply_env(environ=None):
             pass
     if environ.get("GDELT_DB"):
         g["GDELT_DB"] = environ["GDELT_DB"]
-
 
 GDELT_DB = "gdelt_cache.db"
 load_env()

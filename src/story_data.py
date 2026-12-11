@@ -68,8 +68,8 @@ def cluster_sql(span, tier, col, floor=None, theme_floor=None):
     raise ValueError(f"tier must be one of {TIERS}")
 
 
-def _ndays(rng):
-    return (rng[1] - rng[0]).days + 1 if rng else 0
+def _ndays(blocks):
+    return sum((b.end - b.start).days + 1 for b in blocks)
 
 
 class StoryBQ(BigQuerySource):
@@ -80,12 +80,12 @@ class StoryBQ(BigQuerySource):
     def _yesterday(self):
         return (self._today or datetime.now(timezone.utc).date()) - timedelta(days=1)
 
-    def _missing(self, qk, kind, span):
-        r = self.store.missing_days(qk, kind, span)
-        return Span(*r) if r else None
+    def _missing(self, qk, kinds, span):
+        """-> list of Spans still to fetch (empty = fully cached). Only these days are queried, so a cached middle is never re-scanned."""
+        return [Span(*b) for b in self.store.missing_blocks(qk, kinds, span)]
 
     def _cover(self, qk, kind, rng):
-        """Log coverage, but never past yesterday: today's partition is still filling and must be refetched."""
+        """Log one fetched block, but never past yesterday: today's partition is still filling and must be refetched."""
         end = min(rng.end, self._yesterday())
         if end >= rng.start:
             self.store.mark_covered(qk, kind, Span(rng.start, end))
@@ -114,9 +114,9 @@ class StoryBQ(BigQuerySource):
         col, pat = parse_query(query)
         _, m, t = self._story_plan(query, span)
         n = (span.end - span.start).days + 1
-        mb = self._dry(build_sql("match", m, col, True, samples=True), [("pat", "STRING", pat)]) if m else 0
-        tb = self._dry(totals_sql(t), []) if t else 0
-        nd = max(_ndays(m and (m.start, m.end)), _ndays(t and (t.start, t.end)))
+        mb = sum(self._dry(build_sql("match", r, col, True, samples=True), [("pat", "STRING", pat)]) for r in m)
+        tb = sum(self._dry(totals_sql(r), []) for r in t)
+        nd = max(_ndays(m), _ndays(t))
         return self._est({"match_bytes": mb, "totals_bytes": tb}, nd, n - nd)
 
     @staticmethod
@@ -131,18 +131,18 @@ class StoryBQ(BigQuerySource):
         qk, m, t = self._story_plan(query, span)
         if m or t:
             self._gate(self.estimate_story(query, span), confirm_bytes)
-        if m:
-            rows = self._run(build_sql("match", m, col, True, samples=True), [("pat", "STRING", pat)])
+        for blk in m:
+            rows = self._run(build_sql("match", blk, col, True, samples=True), [("pat", "STRING", pat)])
             self.store.put_match_samples(qk, [(r["bucket"], r["domain"], u) for r in sorted(rows, key=lambda r: -int(r["n"]))
                                               for u in (r.get("urls") or [])])
             self.store.put_domain_hourly(qk, pd.DataFrame({"ts": [_utc(r["bucket"]) for r in rows], "domain": [r["domain"] for r in rows],
                                                            "n": [int(r["n"]) for r in rows]}, columns=["ts", "domain", "n"]))
-            self._cover(qk, "story_hourly", m)
-        if t:
-            rows = self._run(totals_sql(t))
+            self._cover(qk, "story_hourly", blk)
+        for blk in t:
+            rows = self._run(totals_sql(blk))
             self.store.put_totals(pd.DataFrame({"ts": [_utc(r["bucket"]) for r in rows], "n": [int(r["n"]) for r in rows]},
                                                columns=["ts", "n"]))
-            self._cover(TOTALS_QK, "totals_hour", t)
+            self._cover(TOTALS_QK, "totals_hour", blk)
         return self.store.get_domain_hourly(qk, span), self.store.get_totals(span)
 
     # --- theme rollup ---
@@ -154,8 +154,8 @@ class StoryBQ(BigQuerySource):
         span = span or self.default_rollup_span()
         m = self._missing(THEMES_QK, "theme_day", span)
         n = (span.end - span.start).days + 1
-        nd = _ndays(m and (m.start, m.end))
-        b = (self._dry(theme_sql(m), []) + self._dry(daytotal_sql(m), [])) if m else 0
+        nd = _ndays(m)
+        b = sum(self._dry(theme_sql(r), []) + self._dry(daytotal_sql(r), []) for r in m)
         return self._est({"rollup_bytes": b}, nd, n - nd)
 
     def fetch_theme_rollup(self, span=None, confirm_bytes=None):
@@ -164,14 +164,15 @@ class StoryBQ(BigQuerySource):
         if not m:
             return 0
         self._gate(self.estimate_rollup(span), confirm_bytes)
-        rows = self._run(theme_sql(m))
-        tot = self._run(daytotal_sql(m))
-        df = pd.DataFrame({"day": [_utc(r["day"]) for r in rows] + [_utc(r["day"]) for r in tot],
-                           "theme": [r["theme"] for r in rows] + [TOTAL_THEME] * len(tot),
-                           "n": [int(r["n"]) for r in rows] + [int(r["n"]) for r in tot]}, columns=["day", "theme", "n"])
-        self.store.put_theme_day(df)
-        self._cover(THEMES_QK, "theme_day", m)
-        return _ndays((m.start, m.end))
+        for blk in m:
+            rows = self._run(theme_sql(blk))
+            tot = self._run(daytotal_sql(blk))
+            df = pd.DataFrame({"day": [_utc(r["day"]) for r in rows] + [_utc(r["day"]) for r in tot],
+                               "theme": [r["theme"] for r in rows] + [TOTAL_THEME] * len(tot),
+                               "n": [int(r["n"]) for r in rows] + [int(r["n"]) for r in tot]}, columns=["day", "theme", "n"])
+            self.store.put_theme_day(df)
+            self._cover(THEMES_QK, "theme_day", blk)
+        return _ndays(m)
 
     def theme_curve(self, theme, span):
         """Daily DataFrame[date,count,total] from the local rollup only (zero BigQuery calls); None if span not covered."""
@@ -193,22 +194,17 @@ class StoryBQ(BigQuerySource):
         return n
 
     def _cluster_plan(self, query, span, tier):
-        """-> (qk, missing Span|None). 'angles' is covered only by angles; 'tone' by tone OR angles."""
+        """-> (qk, [missing Span]). 'angles' is covered only by angles; 'tone' by tone OR angles."""
         qk = query_key(query, kind="cluster")
-        m = self._missing(qk, "cluster_angles", span)
-        if tier == "tone" and m:
-            t = self._missing(qk, "cluster_tone", span)
-            # ponytail: hull of days neither tier covers (one query); disjoint holes between cached blocks refetch a few cached days
-            m = self._missing(qk, "cluster_angles", t) if t else None
-        return qk, m
+        return qk, self._missing(qk, ("cluster_angles",) if tier == "angles" else ("cluster_tone", "cluster_angles"), span)
 
     def estimate_cluster(self, query, span, tier):
         """Dry run only for uncached days; no calls at all when cached."""
         n = self._cluster_check(span, tier)
         col, pat = parse_query(query)
         _, m = self._cluster_plan(query, span, tier)
-        b = self._dry(cluster_sql(m, tier, col), [("pat", "STRING", pat)]) if m else 0
-        nd = _ndays(m and (m.start, m.end))
+        b = sum(self._dry(cluster_sql(r, tier, col), [("pat", "STRING", pat)]) for r in m)
+        nd = _ndays(m)
         return {**self._est({"cluster_bytes": b}, nd, n - nd), "tier": tier}
 
     def fetch_cluster(self, query, span, tier, confirm_bytes=None):
@@ -219,7 +215,8 @@ class StoryBQ(BigQuerySource):
         qk, m = self._cluster_plan(query, span, tier)
         if m:
             self._gate(self.estimate_cluster(query, span, tier), confirm_bytes)
-            rows = self._run(cluster_sql(m, tier, col), [("pat", "STRING", pat)])
+        for blk in m:
+            rows = self._run(cluster_sql(blk, tier, col), [("pat", "STRING", pat)])
             tone = [r for r in rows if tier == "tone" or r["theme"] == ALL_THEME]
             cols = ["day", "domain", "n", "tone_sum", "tone_sumsq"]
             self.store.put_cluster_tone(qk, pd.DataFrame({c: [r[c] if c != "day" else _utc(r["day"]) for r in tone] for c in cols}, columns=cols))
@@ -228,5 +225,5 @@ class StoryBQ(BigQuerySource):
                 self.store.put_cluster_theme(qk, pd.DataFrame({"day": [_utc(r["day"]) for r in th], "domain": [r["domain"] for r in th],
                                                                "theme": [r["theme"] for r in th], "n": [int(r["n"]) for r in th]},
                                                               columns=["day", "domain", "theme", "n"]))
-            self._cover(qk, f"cluster_{tier}", m)
+            self._cover(qk, f"cluster_{tier}", blk)
         return self.store.get_cluster_tone(qk, span), (self.store.get_cluster_theme(qk, span) if tier == "angles" else None)

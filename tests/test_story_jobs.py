@@ -115,12 +115,12 @@ def test_sj10_server_endpoints():
     st = Store()
     st.put_theme_day(pd.DataFrame({"day": pd.to_datetime(["2026-12-01"] * 2), "theme": ["ECON_INFLATION", "WB_698_TRADE"], "n": [900, 100]})) \
         if hasattr(st, "put_theme_day") else None
-    c = TestClient(create_app(None, st, background=False, story=FakeStory(needs_confirm=True)))
+    c = TestClient(create_app(st, FakeStory(needs_confirm=True), background=False))
     body = {"query": "x", "span": {"start": "2026-10-01", "end": "2026-11-29"}}
     assert c.get("/estimate", params={"query": "x", "start": "2026-10-01", "end": "2026-11-29"}).json()["needs_confirm"] is True
     r = c.post("/stories", json=body)
     assert r.status_code == 409 and r.json()["detail"]["needs_confirm"] is True
-    ok = TestClient(create_app(None, st, background=False, story=FakeStory()))
+    ok = TestClient(create_app(st, FakeStory(), background=False))
     jid = ok.post("/stories", json={**body, "query": "y"}).json()["job_id"]
     types = [e["type"] for e in ok.get(f"/jobs/{jid}/events?since=0").json()["events"]]
     assert types[-1] == "done" and "lifecycle" in types

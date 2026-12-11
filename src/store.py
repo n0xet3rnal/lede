@@ -11,8 +11,7 @@ from src.config import SCHEMA_VERSION
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
-CREATE TABLE IF NOT EXISTS series(query_key TEXT, country TEXT, kind TEXT, date TEXT, value REAL, total REAL,
-  PRIMARY KEY(query_key, country, kind, date));
+DROP TABLE IF EXISTS series;  -- old country view; frees its space in existing caches
 CREATE TABLE IF NOT EXISTS fetch_log(query_key TEXT, country TEXT, kind TEXT, start TEXT, end TEXT, fetched_at TEXT);
 CREATE TABLE IF NOT EXISTS jobs(job_id TEXT PRIMARY KEY, query_key TEXT, span TEXT, status TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS events(job_id TEXT, seq INTEGER, type TEXT, payload_json TEXT, PRIMARY KEY(job_id, seq));
@@ -60,61 +59,37 @@ class Store:
                 self._db.execute("INSERT OR REPLACE INTO meta VALUES('schema_version',?)", (str(SCHEMA_VERSION),))
             self._db.commit()
 
-    def get_series(self, qk, country, kind, span) -> pd.DataFrame:
-        a, b = _span(span)
-        with self._lock:
-            rows = self._db.execute(
-                "SELECT date,value,total FROM series WHERE query_key=? AND country=? AND kind=? "
-                "AND date>=? AND date<=? ORDER BY date", (qk, country, kind, a, b)).fetchall()
-        df = pd.DataFrame(rows, columns=["date", "count", "total"])
-        df["date"] = pd.to_datetime(df["date"], utc=True)
-        return df
-
-    def put_series(self, qk, country, kind, df, span=None):
-        """Idempotent upsert. Coverage logged = span if given, else df date range."""
-        if len(df) == 0 and span is None:
-            return
-        dates = pd.to_datetime(df["date"], utc=True).dt.strftime("%Y-%m-%d")
-        rows = [(qk, country, kind, d, float(c), float(t)) for d, c, t in zip(dates, df["count"], df["total"])]
-        a, b = _span(span) if span is not None else (dates.min(), dates.max())
-        with self._lock:
-            self._db.executemany("INSERT OR REPLACE INTO series VALUES(?,?,?,?,?,?)", rows)
-            self._db.execute("INSERT INTO fetch_log VALUES(?,?,?,?,?,?)",
-                             (qk, country, kind, a, b, datetime.now(timezone.utc).isoformat()))
-            self._db.commit()
-
     def fetch_log(self, qk, country, kind):
         with self._lock:
             r = self._db.execute("SELECT start,end,fetched_at FROM fetch_log WHERE query_key=? AND country=? "
                                  "AND kind=? ORDER BY rowid", (qk, country, kind)).fetchall()
         return [{"start": s, "end": e, "fetched_at": f} for s, e, f in r]
 
-    def missing_range(self, qk, country, kind, span):
-        """None if span fully covered, else (start, end) dates still to fetch. (S1-20)"""
-        a, b = _span(span)
-        log = self.fetch_log(qk, country, kind)
-        if not log:
-            return span.start, span.end
-        lo, hi = min(l["start"] for l in log), max(l["end"] for l in log)
-        if lo <= a and b <= hi:
-            return None
-        # ponytail: coverage treated as one contiguous [lo,hi]; disjoint fetches / earlier-data gaps refetch whole span
-        if hi < a or lo > a:
-            return span.start, span.end
-        return max(date.fromisoformat(hi) - timedelta(days=1), span.start), span.end
-
     # --- story layer: day-granular coverage on fetch_log (country='*') + hourly/theme tables ---
-    def missing_days(self, qk, kind, span):
-        """None if every day is covered, else ONE contiguous (start,end) spanning the uncovered days.
-        Coverage is the exact union of logged ranges, so a gap between two cached blocks is never mistaken for cached data."""
+    def missing_blocks(self, qk, kinds, span):
+        """Contiguous (start,end) date blocks of `span` not yet covered, exact: a day counts as covered if ANY of `kinds` logged it,
+        and a gap between two cached blocks is a missing block, never mistaken for cached data."""
         a, b = (date.fromisoformat(x) for x in _span(span))
         cov = set()
-        for l in self.fetch_log(qk, "*", kind):
-            d, e = date.fromisoformat(l["start"]), date.fromisoformat(l["end"])
-            cov.update(d + timedelta(days=i) for i in range((e - d).days + 1))
-        miss = [a + timedelta(days=i) for i in range((b - a).days + 1) if a + timedelta(days=i) not in cov]
-        # ponytail: one query over the hull of the holes; holes on both sides of a cached middle re-scan that middle. Split into two queries if that ever matters.
-        return (miss[0], miss[-1]) if miss else None
+        for kind in ((kinds,) if isinstance(kinds, str) else kinds):
+            for l in self.fetch_log(qk, "*", kind):
+                d, e = date.fromisoformat(l["start"]), date.fromisoformat(l["end"])
+                cov.update(d + timedelta(days=i) for i in range((e - d).days + 1))
+        blocks = []
+        for i in range((b - a).days + 1):
+            d = a + timedelta(days=i)
+            if d in cov:
+                continue
+            if blocks and blocks[-1][1] == d - timedelta(days=1):
+                blocks[-1] = (blocks[-1][0], d)
+            else:
+                blocks.append((d, d))
+        return blocks
+
+    def missing_days(self, qk, kind, span):
+        """None if every day is covered, else the (start,end) hull of the uncovered days."""
+        blocks = self.missing_blocks(qk, kind, span)
+        return (blocks[0][0], blocks[-1][1]) if blocks else None
 
     def mark_covered(self, qk, kind, span):
         a, b = _span(span)

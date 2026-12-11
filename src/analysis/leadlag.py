@@ -1,6 +1,6 @@
 """Directed lead-lag network on daily z-series (Track H). Pure; seeds passed in.
 
-Input per country: the unit rank vector from analysis.spearman_unit (NaN z -> 0 already applied).
+Input per site: its unit rank vector (NaN z -> 0 already applied).
 Edge a->b with lag k>=1 days: a leads b (corr(a[t], b[t+k]) peaks at +k).
 """
 import zlib
@@ -33,7 +33,7 @@ def lead_edge(ux, uy, seed=SEED, key="", max_lag=MAX_LAG, shifts=NULL_SHIFTS, pe
               margin=LEAD_MARGIN, floor=MIN_EDGE_WEIGHT, min_shift=1):
     """None, or (direction, lag, weight): direction +1 means x->y, -1 means y->x; lag >= 1.
     min_shift: smallest circular offset of the null (hourly trending series: shifts near 0 keep the trend and inflate the null).
-    Null: percentile of max_k |corr_k| over circular shifts of uy (same mechanism as analysis.null_threshold)."""
+    Null: percentile of max_k |corr_k| over circular shifts of uy ."""
     ux, uy = np.asarray(ux, float), np.asarray(uy, float)
     n = len(ux)
     if n < 4 * max_lag or not ux.any() or not uy.any():

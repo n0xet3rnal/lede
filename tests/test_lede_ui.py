@@ -34,7 +34,7 @@ NAMES_JS = """() => {
 def _serve(source, store):
     from src.server import create_app
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
-    srv = uvicorn.Server(uvicorn.Config(create_app(None, store, story=source), port=port, log_level="error"))
+    srv = uvicorn.Server(uvicorn.Config(create_app(store, source), port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
     while not srv.started:
         time.sleep(0.05)

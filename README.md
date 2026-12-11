@@ -168,7 +168,7 @@ Pick a ticker. Lede shows its price, the attention curve and trading volume agai
 
 **Market prices.** Daily prices and volume come from Yahoo Finance through the [`yfinance`](https://github.com/ranaroussi/yfinance) library. They are for personal, non-commercial use under Yahoo's terms. Lede is not affiliated with Yahoo.
 
-**Libraries.** [pandas](https://pandas.pydata.org/), [NumPy](https://numpy.org/), [SciPy](https://scipy.org/), [NetworkX](https://networkx.org/), [scikit-learn](https://scikit-learn.org/), [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/) and [google-cloud-bigquery](https://cloud.google.com/python/docs/reference/bigquery/latest).
+**Libraries.** [pandas](https://pandas.pydata.org/), [NumPy](https://numpy.org/), [SciPy](https://scipy.org/), [NetworkX](https://networkx.org/), [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/) and [google-cloud-bigquery](https://cloud.google.com/python/docs/reference/bigquery/latest).
 
 **Fonts.** Newsreader and Instrument Sans, bundled under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 

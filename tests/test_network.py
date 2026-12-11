@@ -179,7 +179,7 @@ def test_nt10_backfill_via_new_story_and_events_endpoint_no_source_calls():
     st2, jid2, _ = _old_job()
     from fastapi.testclient import TestClient
     from src.server import create_app
-    r = TestClient(create_app(NoCalls(), st2, story=NoCalls())).get(f"/jobs/{jid2}/events").json()
+    r = TestClient(create_app(st2, NoCalls())).get(f"/jobs/{jid2}/events").json()
     assert sum(e["type"] == "network" for e in r["events"]) == 1
 
 

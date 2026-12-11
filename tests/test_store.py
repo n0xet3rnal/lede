@@ -1,18 +1,12 @@
 import threading
 from datetime import date
 
-import pandas as pd
 import pytest
 
 from src.store import Store, query_key
 from src.types import Span
 
 pytestmark = pytest.mark.stage1
-
-
-def frame(start, n):
-    d = pd.date_range(start, periods=n, freq="D", tz="UTC")
-    return pd.DataFrame({"date": d, "count": range(n), "total": [100] * n})
 
 
 def test_query_key_stable_and_param_sensitive():
@@ -22,43 +16,26 @@ def test_query_key_stable_and_param_sensitive():
     assert query_key("x") != query_key("y")
 
 
-def test_series_roundtrip_idempotent_and_kinds(tmp_path):
-    """S1-21"""
-    s = Store(str(tmp_path / "a.db"))
-    span = Span(date(2024, 1, 1), date(2024, 1, 5))
-    s.put_series("q", "US", "vol", frame("2024-01-01", 10))
-    s.put_series("q", "US", "vol", frame("2024-01-01", 10))
-    s.put_series("q", "US", "tone", frame("2024-01-01", 3))
-    out = s.get_series("q", "US", "vol", span)
-    assert len(out) == 5 and out["date"].is_monotonic_increasing
-    assert str(out["date"].dtype).startswith("datetime64")
-    assert len(s.get_series("q", "US", "tone", span)) == 3
-    assert s._db.execute("SELECT COUNT(*) FROM series").fetchone()[0] == 13
-
-
-def test_missing_range_delta(tmp_path):
-    """S1-20"""
+def test_missing_days_is_exact(tmp_path):
     s = Store(str(tmp_path / "a.db"))
     full = Span(date(2024, 1, 1), date(2024, 1, 10))
-    assert s.missing_range("q", "US", "vol", full) == (full.start, full.end)
-    s.put_series("q", "US", "vol", frame("2024-01-01", 10))
-    assert s.missing_range("q", "US", "vol", full) is None
-    ext = Span(date(2024, 1, 1), date(2024, 1, 19))
-    assert s.missing_range("q", "US", "vol", ext) == (date(2024, 1, 9), date(2024, 1, 19))
-    assert s.missing_range("q", "FR", "vol", full) == (full.start, full.end)
+    assert s.missing_days("q", "k", full) == (full.start, full.end)
+    s.mark_covered("q", "k", full)
+    assert s.missing_days("q", "k", full) is None
+    assert s.missing_days("q", "k", Span(date(2024, 1, 1), date(2024, 1, 19))) == (date(2024, 1, 11), date(2024, 1, 19))
+    assert s.missing_days("q", "other", full) == (full.start, full.end)
+    s.mark_covered("q", "k", Span(date(2024, 1, 15), date(2024, 1, 19)))  # a second block leaves a real gap
+    assert s.missing_days("q", "k", Span(date(2024, 1, 1), date(2024, 1, 19))) == (date(2024, 1, 11), date(2024, 1, 14))
 
 
 def test_schema_version_rebuild(tmp_path):
-    """S1-22"""
     p = str(tmp_path / "a.db")
     s = Store(p)
-    s.put_series("q", "US", "vol", frame("2024-01-01", 3))
+    s.mark_covered("q", "k", Span(date(2024, 1, 1), date(2024, 1, 3)))
     s._db.execute("UPDATE meta SET v='0' WHERE k='schema_version'")
     s._db.commit()
     s._db.close()
-    s2 = Store(p)
-    assert len(s2.get_series("q", "US", "vol", Span(date(2024, 1, 1), date(2024, 1, 3)))) == 0
-    assert s2.fetch_log("q", "US", "vol") == []
+    assert Store(p).fetch_log("q", "*", "k") == []
 
 
 def test_jobs_and_events(tmp_path):

@@ -3,5 +3,5 @@
 pytest>=9.0
 pytest-timeout>=2.4
 playwright>=1.58
-jsonschema>=4.26
+scikit-learn>=1.8  # one test compares clusterings
 httpx>=0.28

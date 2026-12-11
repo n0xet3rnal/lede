@@ -193,3 +193,14 @@ def test_dl07_gap_between_cached_blocks_is_fetched():
     s.fetch_story(Q, Span(date(2024, 1, 9), date(2024, 1, 12)))
     e = s.estimate_story(Q, Span(date(2024, 1, 1), date(2024, 1, 12)))
     assert e["new_days"] == 3 and e["cached_days"] == 9 and e["match_bytes"] == 3e6
+
+
+def test_dl08_widening_both_sides_scans_only_new_days():
+    """A cached middle is never re-scanned: each missing block is its own query."""
+    c = StoryFake(per_day=1_000_000)
+    s = make(c)
+    s.fetch_story(Q, Span(date(2024, 1, 11), date(2024, 1, 20)))
+    e = s.estimate_story(Q, Span(date(2024, 1, 1), date(2024, 1, 31)))
+    assert (e["new_days"], e["cached_days"], e["match_bytes"]) == (21, 10, 21e6)
+    s.fetch_story(Q, Span(date(2024, 1, 1), date(2024, 1, 31)))
+    assert s.estimate_story(Q, Span(date(2024, 1, 1), date(2024, 1, 31)))["total_bytes"] == 0

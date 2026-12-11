@@ -10,11 +10,10 @@ from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
 
-from . import config, domains
+from . import config
 from .store import Store
-from .types import Country, SourceError, Span
+from .types import SourceError, Span
 
-TOTALS_KEY, TOTALS_KIND, ALL = "__totals__", "total", "*"
 # GKG DATE is INT64 YYYYMMDDHHMMSS; hour derived from it (partition filter still prunes by day)
 HOUR = "TIMESTAMP_TRUNC(PARSE_TIMESTAMP('%Y%m%d%H%M%S', CAST(DATE AS STRING)), HOUR)"
 # Daily bucket uses the _PARTITIONTIME pseudo-column: it is NOT a billed column, so daily queries scan fewer bytes
@@ -30,10 +29,6 @@ class BudgetError(SourceError):
 def _utc(x):
     x = pd.Timestamp(x)
     return x.tz_localize("UTC") if x.tzinfo is None else x.tz_convert("UTC")
-
-
-def _like_escape(s):
-    return re.sub(r"([\\%_])", r"\\\1", s)
 
 
 _TOKEN = re.compile(r"[^\W_]+")  # letters/digits only: URLs separate words with - _ / . etc.
@@ -130,19 +125,11 @@ def build_sql(kind, span, column=None, hourly=False, samples=False):
 
 
 class BigQuerySource:
-    def __init__(self, client, store=None, usage_path=None, max_query_bytes=None, monthly_budget_bytes=None,
-                 resolution="day"):
-        if resolution not in ("day", "hour"):
-            raise ValueError("resolution must be 'day' or 'hour'")
-        self.resolution = resolution  # default query resolution; "day" is cheapest (no DATE column read)
+    def __init__(self, client, store=None, usage_path=None, max_query_bytes=None, monthly_budget_bytes=None):
         self.client = client
         self.store = store or Store(":memory:")  # in-memory store = per-instance memo of day totals
         self.usage_path = usage_path or config.BQ_USAGE_FILE
         self._max, self._monthly = max_query_bytes, monthly_budget_bytes
-        self._memo = []  # [{q, span, hrs, daily, hourly}]
-        self._hrtot, self._hrcov = {}, None  # hourly totals {(cc, hour): n} and their date coverage
-        self.last_unmapped = {}  # domain -> match count dropped for lack of a country
-        self.unmapped_share = 0.0
 
     # --- cost guard ---
     def _usage(self):
@@ -186,118 +173,6 @@ class BigQuerySource:
         with open(self.usage_path, "w") as f:
             json.dump(u, f)
         return rows
-
-    def estimate(self, query, span, resolution=None):
-        """Dry runs only (free): estimated bytes for (match query, totals query) at the given resolution."""
-        hourly = (resolution or self.resolution) == "hour"
-        col, pat = parse_query(query)
-        return (self._dry(build_sql("match", span, col, hourly), [("pat", "STRING", pat)]),
-                self._dry(build_sql("total", span, hourly=hourly), []))
-
-    # --- totals: queried hourly, cached by day in the store; hourly kept in a per-instance memo (store is daily-only) ---
-    def _query_totals(self, sub, hourly=False):
-        rows = self._run(build_sql("total", sub, hourly=hourly))
-        agg, _ = domains.aggregate((_utc(r["bucket"]), r["domain"], int(r["n"])) for r in rows)
-        if hourly:
-            self._hrtot.update(agg)
-            lo, hi = sub.start, sub.end
-            if self._hrcov and sub.start <= self._hrcov[1] + timedelta(days=1) and sub.end >= self._hrcov[0] - timedelta(days=1):
-                lo, hi = min(lo, self._hrcov[0]), max(hi, self._hrcov[1])
-            self._hrcov = (lo, hi)
-        by = {}
-        for (cc, h), n in agg.items():
-            by.setdefault(cc, {}).setdefault(h.tz_localize(None).normalize(), 0)
-            by[cc][h.tz_localize(None).normalize()] += n
-        for cc, m in by.items():
-            df = pd.DataFrame({"date": list(m), "count": list(m.values())}).sort_values("date")
-            df["total"] = df["count"]
-            self.store.put_series(TOTALS_KEY, cc, TOTALS_KIND, df, span=sub)
-        self.store.put_meta(TOTALS_KEY + ":countries", sorted(set(self.store.get_meta(TOTALS_KEY + ":countries") or []) | set(by)))
-        self.store.put_series(TOTALS_KEY, ALL, TOTALS_KIND, pd.DataFrame({"date": [], "count": [], "total": []}), span=sub)
-
-    def _ensure_totals(self, span, hourly=False):
-        if hourly:  # hourly totals live only in the memo; one hourly scan also refreshes the daily store cache
-            c = self._hrcov
-            if not (c and c[0] <= span.start and span.end <= c[1]):
-                self._query_totals(span, True)  # ponytail: refetches whole span when hourly totals not in memo (warm store, fresh instance)
-            return
-        miss = self.store.missing_range(TOTALS_KEY, ALL, TOTALS_KIND, span)
-        if miss:
-            self._query_totals(Span(pd.Timestamp(miss[0]).date(), pd.Timestamp(miss[1]).date()))
-
-    # --- bulk + Source API ---
-    def _entry(self, query, span, hourly):
-        for e in self._memo:  # an hourly entry also serves daily requests (daily = sum of hours); not the reverse
-            if e["q"] == query and e["span"].start <= span.start and span.end <= e["span"].end and (e["hourly_q"] or not hourly):
-                return e
-
-    @staticmethod
-    def _cut(res, span, hourly):
-        lo, hi = pd.Timestamp(span.start, tz="UTC"), pd.Timestamp(span.end + timedelta(days=1 if hourly else 0), tz="UTC")
-        ok = (lambda d: (d >= lo) & (d < hi)) if hourly else (lambda d: (d >= lo) & (d <= hi))
-        return {cc: df[ok(df["date"])].reset_index(drop=True) for cc, df in res.items()}
-
-    def _load(self, query, span, hourly=False):
-        hourly = hourly or self.resolution == "hour"
-        e = self._entry(query, span, hourly)
-        if e:
-            return e
-        col, pat = parse_query(query)
-        rows = self._run(build_sql("match", span, col, hourly), [("pat", "STRING", pat)])
-        agg, un = domains.aggregate((_utc(r["bucket"]), r["domain"], int(r["n"])) for r in rows)
-        self.last_unmapped = dict(un)
-        tot = sum(agg.values()) + sum(un.values())
-        self.unmapped_share = sum(un.values()) / tot if tot else 0.0
-        hrs = {}
-        for (cc, h), n in agg.items():
-            hrs.setdefault(cc, {})[h] = n
-        e = {"q": query, "span": span, "hrs": hrs, "daily": None, "hourly": None, "hourly_q": hourly}
-        self._memo.append(e)
-        return e
-
-    def fetch_all(self, query, span):
-        """ONE bulk result for all countries: {country_code: DataFrame[date,count,total]} DAILY, full span, zero-filled."""
-        e = self._load(query, span)
-        if e["daily"] is None:
-            sp = e["span"]
-            self._ensure_totals(sp, hourly=self.resolution == "hour")
-            idx = pd.date_range(sp.start, sp.end, tz="UTC")
-            out = {}
-            for cc, m in e["hrs"].items():
-                c = pd.Series(m).groupby(lambda h: h.normalize()).sum().reindex(idx, fill_value=0)
-                t = self.store.get_series(TOTALS_KEY, cc, TOTALS_KIND, sp).set_index("date")["count"].reindex(idx, fill_value=0)
-                out[cc] = pd.DataFrame({"date": idx, "count": c.to_numpy(dtype="int64"),
-                                        "total": pd.concat([t, c], axis=1).max(axis=1).to_numpy(dtype="int64")})
-            e["daily"] = out
-        return self._cut(e["daily"], span, False)
-
-    def fetch_all_hourly(self, query, span):
-        """Same memoised query pair, hourly UTC frames {country: DataFrame[date,count,total]}, zero-filled."""
-        e = self._load(query, span, hourly=True)
-        if e["hourly"] is None:
-            sp = e["span"]
-            self._ensure_totals(sp, hourly=True)
-            idx = pd.date_range(sp.start, sp.end + timedelta(days=1), freq="h", tz="UTC", inclusive="left")
-            out = {}
-            for cc, m in e["hrs"].items():
-                c = pd.Series(m).reindex(idx, fill_value=0)
-                t = pd.Series({h: n for (k, h), n in self._hrtot.items() if k == cc}, dtype="int64").reindex(idx, fill_value=0)
-                out[cc] = pd.DataFrame({"date": idx, "count": c.to_numpy(dtype="int64"),
-                                        "total": pd.concat([t, c], axis=1).max(axis=1).to_numpy(dtype="int64")})
-            e["hourly"] = out
-        return self._cut(e["hourly"], span, True)
-
-    def discover(self, query, span):
-        res = self.fetch_all(query, span)
-        cs = [Country(cc, domains.NAMES.get(cc, cc), float(df["count"].sum())) for cc, df in res.items()]
-        return sorted((c for c in cs if c.volume > 0), key=lambda c: (-c.volume, c.code))
-
-    def series(self, query, country, span, priority=1):
-        df = self.fetch_all(query, span).get(country)
-        if df is None:  # country with no matches: all-zero series
-            idx = pd.date_range(span.start, span.end, tz="UTC")
-            df = pd.DataFrame({"date": idx, "count": 0, "total": 0})
-        return df.copy()
 
 
 class _RealClient:
