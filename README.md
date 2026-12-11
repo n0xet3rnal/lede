@@ -11,8 +11,8 @@ Type a topic. Lede reads the open GDELT news archive and draws one page: how big
 ## Contents
 
 - [What it shows](#what-it-shows)
-- [Try it in two minutes](#try-it-in-two-minutes)
-- [Use your own Google account](#use-your-own-google-account)
+- [Install and run](#install-and-run)
+- [Use real data with your own Google account](#use-real-data-with-your-own-google-account)
 - [Searching](#searching)
 - [Cost control](#cost-control)
 - [Features](#features)
@@ -29,45 +29,60 @@ Type a topic. Lede reads the open GDELT news archive and draws one page: how big
 | Who are the early voices, and how do they frame it? | Sites grouped by role, by tone, and by the sub-topics they write about. |
 | Did the market react? | Price, attention and trading volume on one shared time axis. |
 
-## Try it in two minutes
+## Install and run
 
-You do not need a Google account for the demo. It runs a made-up story offline.
+You need Python 3.11 or newer (tested on 3.13) and a terminal. Download to a running demo takes about five minutes.
+
+**1. Download Lede.**
 
 ```bash
 git clone https://github.com/n0xet3rnal/lede.git
 cd lede
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
+
+No git? On this page click the green **Code** button, then **Download ZIP**, unzip it, and open a terminal in that folder.
+
+**2. Install the libraries.**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+```
+
+**3. Start the demo.** It needs no Google account and shows a made-up story, labelled "Demo data".
+
+```bash
 python app.py --demo
 ```
 
-Your browser opens on `http://127.0.0.1:8000`. Search for anything. The demo shows a "Demo data" badge.
+Your browser opens on `http://127.0.0.1:8000`. Press `Ctrl+C` in the terminal to stop it.
 
-Tested on Python 3.13.
+## Use real data with your own Google account
 
-## Use your own Google account
+Real data comes from GDELT's public BigQuery dataset. Every Google account gets 1 TB of free queries a month. Lede also sets its own, lower cap.
 
-Real data comes from GDELT's public BigQuery dataset. Google gives every account 1 TB of free queries per month. Lede also sets its own, lower monthly cap.
-
-1. **Create a Google Cloud project.** Open the [Cloud console](https://console.cloud.google.com/), make a project and copy its project ID. Billing is not needed to stay in the free tier.
-2. **Enable the BigQuery API** for that project.
-3. **Install the [gcloud CLI](https://cloud.google.com/sdk/docs/install)** and sign in:
+1. **Create a Google Cloud project.** Open the [Cloud console](https://console.cloud.google.com/), create a project and copy its **project ID**. Billing is not needed to stay in the free tier.
+2. **Turn on BigQuery.** In the console, search for "BigQuery API" and click **Enable**.
+3. **Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)** and sign in. A browser window opens for the sign-in:
    ```bash
    gcloud auth application-default login
    ```
-4. **Tell Lede your project:**
+4. **Tell Lede your project.** Copy the settings file, then open `.env` in any text editor and set `BQ_PROJECT=your-project-id`:
    ```bash
-   cp .env.example .env      # then set BQ_PROJECT=your-project-id
+   cp .env.example .env             # Windows: copy .env.example .env
    ```
-5. **Check the setup.** This is a free dry run and bills nothing:
+5. **Check the setup.** This is a free dry run and bills nothing. If something is wrong, it prints a numbered list of fixes.
    ```bash
    python app.py --check
    ```
-   If something is wrong, it prints a numbered list of fixes.
-6. **Start Lede:**
+6. **Start Lede on real data.**
    ```bash
    python app.py
    ```
+   The "Demo data" badge is gone when real data is on.
+
+Next time, open a terminal in the `lede` folder, run `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`), then `python app.py`.
 
 Your credentials stay on your machine. Lede never sends them anywhere except to Google.
 
