@@ -12,8 +12,8 @@
   const yesterday = () => isoDay(new Date(Date.now() - 864e5));
   const app = $("#app");
 
-  const S = { view: "landing", q: P.get("q") || "", ticker: (P.get("t") || "").toUpperCase(), days: 60, start: "", end: "", est: null, job: null, seq: 0, E: {}, token: 0, optsOpen: false, err: null };
-  S.end = yesterday(); S.start = addDays(S.end, -59);
+  const S = { view: "landing", q: P.get("q") || "", ticker: (P.get("t") || "").toUpperCase(), days: 60, mode: "end", anchor: "", ptab: P.get("ptab") || "curve", start: "", end: "", est: null, job: null, seq: 0, E: {}, token: 0, optsOpen: false, err: null };
+  S.end = yesterday(); S.start = addDays(S.end, -59); S.anchor = S.end;
 
   /* ---------- data access ---------- */
   async function api(path, opt) {
@@ -118,7 +118,7 @@
   const isEmpty = () => !S.E.meta || S.E.meta.n_domains === 0 || (S.E.curve && S.E.curve.count && S.E.curve.count.every((c) => !c));
 
   /* ---------- views ---------- */
-  const optSummary = () => `Last ${L.pl(S.days, "day")}${S.ticker ? ", compared with " + S.ticker : ""}`;
+  const optSummary = () => `${fd(S.start)} to ${fd(S.end, 1)} (${L.pl(S.days, "day")})${S.ticker ? ", compared with " + S.ticker : ""}`;
   function searchForm(val) {
     return `<form class="search" id="sf" role="search" novalidate>
       <div class="comb"><div class="field"><input id="q" name="q" type="text" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Company, person, topic" aria-label="What do you want to follow?" value="${esc(val)}"><button class="btn" type="submit">Search</button></div>
@@ -127,9 +127,12 @@
       <div class="optrow"><button class="textbtn" id="optb" type="button" aria-expanded="${S.optsOpen}" aria-controls="opts">Options</button><span class="small" id="optsum">${esc(optSummary())}</span></div>
       <div class="opts" id="opts" ${S.optsOpen ? "" : "hidden"}>
         <label class="of">Stock ticker <input id="t" name="t" maxlength="6" placeholder="Optional, e.g. NVDA" autocomplete="off" value="${esc(S.ticker)}"></label>
-        <label class="of">From <input id="d0" type="date" value="${S.start}" max="${S.end}"></label>
-        <label class="of">To <input id="d1" type="date" value="${S.end}" max="${yesterday()}"></label>
-        <div class="of presets" role="group" aria-label="Time range">${[30, 60, 90].map((n) => `<button type="button" class="chip" data-d="${n}" aria-pressed="${S.days === n}">${n} days</button>`).join("")}</div>
+        <label class="of">Date range
+          <select id="dm"><option value="end"${S.mode === "end" ? " selected" : ""}>Ending on</option><option value="start"${S.mode === "start" ? " selected" : ""}>Starting from</option><option value="mid"${S.mode === "mid" ? " selected" : ""}>Centred on</option></select></label>
+        <label class="of">Date <input id="da" type="date" value="${S.anchor}" max="${yesterday()}"></label>
+        <label class="of">Days <input id="dn" type="number" min="3" max="120" step="1" value="${S.days}" inputmode="numeric"></label>
+        <div class="of presets" role="group" aria-label="Quick lengths">${[30, 60, 90].map((n) => `<button type="button" class="chip" data-d="${n}" aria-pressed="${S.days === n}">${n} days</button>`).join("")}</div>
+        <p class="small rangeout" id="rng" aria-live="polite"></p>
       </div></form>`;
   }
   const views = {
@@ -182,6 +185,7 @@
       <p class="small">If these are not what you meant, <button type="button" class="linkbtn" id="refine">refine your search</button>.</p></aside>`;
   }
   const netOkOf = (E) => !!(E.net && E.net.nodes && E.net.nodes.length >= 3);
+  const PTABS = [["curve", "Attention"], ["src", "Who covered it first"], ["mkt", "Market"]];
   const STAGES = ["rising", "peaked", "fading", "flat", "persistent"];
   function storyHTML(E) {
     const M = E.meta, Lf = E.life, S0 = E.src || {}, C = E.curve, topic = M.kind === "topic", Q = cap(M.query);
@@ -222,9 +226,10 @@
     const b = E.bud, cost = b ? `<p class="small cost">${b.billed_bytes > 0 ? `This search scanned ${GB(b.billed_bytes)} GB.` : "Nothing new was scanned: this was already saved on this computer."} Used this month: ${GB(b.month_used_bytes)} of ${GB(b.month_budget_bytes)} GB of the free allowance.</p>` : "";
     return `<article class="story" data-kind="${M.kind}">
       <div class="head"><h1>${esc(head)}</h1><p class="dek">${esc(cap(Lf.summary || ""))}</p>${stages}${meta}${matchesHTML(E)}<dl class="facts">${facts}</dl></div>
-      <section class="sec" aria-labelledby="h-curve"><header><h2 id="h-curve">${curveTitle}</h2><p>${curveNote}</p></header><div><p class="small" style="margin-bottom:6px">Mentions per 10,000 articles, by day</p><div class="chart" id="cchart"></div><div class="chart" id="bchart" style="margin-top:6px"></div><p class="small cnote" id="cnote" role="status"></p><div id="ctable"></div></div></section>
-      <section class="sec" aria-labelledby="h-src"><header><h2 id="h-src">Who shows it first?</h2><p>${netOkOf(E) ? "Replay the first hours of the surge and watch the story spread from site to site. Colour the sites by role or tone, or switch to Angles to see who writes about what." : "Sites whose coverage tends to appear early, and how widely the story spread."}</p></header><div>${netBlock2}${L.sourcesHTML(E)}</div></section>
-      <section class="sec" aria-labelledby="h-mkt"><header><h2 id="h-mkt">Did the market react?</h2><p>Price, attention and trading volume share one time axis, so you can compare them by eye.</p></header><div>${market}</div></section>${cost}</article>`;
+      <div class="ptabs" role="tablist" aria-label="Story sections">${PTABS.map(([k, t]) => `<button role="tab" type="button" id="ptab-${k}" aria-selected="${k === S.ptab}" aria-controls="pg-${k}" tabindex="${k === S.ptab ? 0 : -1}">${t}</button>`).join("")}</div>
+      <div role="tabpanel" id="pg-curve" aria-labelledby="ptab-curve"${S.ptab === "curve" ? "" : " hidden"}><section class="sec" aria-labelledby="h-curve"><header><h2 id="h-curve">${curveTitle}</h2><p>${curveNote}</p></header><div><p class="small" style="margin-bottom:6px">Mentions per 10,000 articles, by day</p><div class="chart" id="cchart"></div><div class="chart" id="bchart" style="margin-top:6px"></div><p class="small cnote" id="cnote" role="status"></p><div id="ctable"></div></div></section>
+      </div><div role="tabpanel" id="pg-src" aria-labelledby="ptab-src"${S.ptab === "src" ? "" : " hidden"}><section class="sec" aria-labelledby="h-src"><header><h2 id="h-src">Who shows it first?</h2><p>${netOkOf(E) ? "Replay the first hours of the surge and watch the story spread from site to site. Colour the sites by role or tone, or switch to Angles to see who writes about what." : "Sites whose coverage tends to appear early, and how widely the story spread."}</p></header><div>${netBlock2}${L.sourcesHTML(E)}</div></section>
+      </div><div role="tabpanel" id="pg-mkt" aria-labelledby="ptab-mkt"${S.ptab === "mkt" ? "" : " hidden"}><section class="sec" aria-labelledby="h-mkt"><header><h2 id="h-mkt">Did the market react?</h2><p>Price, attention and trading volume share one time axis, so you can compare them by eye.</p></header><div>${market}</div></section></div>${cost}</article>`;
   }
 
   function mountStory(E) {
@@ -245,6 +250,10 @@
       $("#mtable").innerHTML = L.tableHTML(["Date", "Close (US$)", "Volume vs usual"], rows.map((r) => [fd(r.date, 1), r.close.toFixed(2), fin(r.abn_volume) ? r.abn_volume.toFixed(2) + "x" : "n/a"]));
     }
     if (netOkOf(E)) mountNetworkParts(E);
+    const pk = PTABS.map((p) => p[0]), showP = (k) => { S.ptab = k; pk.forEach((x) => { $("#ptab-" + x).setAttribute("aria-selected", x === k); $("#ptab-" + x).tabIndex = x === k ? 0 : -1; $("#pg-" + x).hidden = x !== k; }); window.dispatchEvent(new Event("resize")); };
+    pk.forEach((k) => ($("#ptab-" + k).onclick = () => showP(k)));
+    $(".ptabs").onkeydown = (e) => { const i = pk.indexOf(S.ptab), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); const k = pk[(i + d + pk.length) % pk.length]; showP(k); $("#ptab-" + k).focus(); } };
+    if (S.ptab !== "curve") window.dispatchEvent(new Event("resize"));
   }
 
   /* ---------- clusters: colour by role/tone, angles ---------- */
@@ -330,8 +339,8 @@
     $("#colorctl").onkeydown = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const nb = CL.mode === "role" ? "tone" : "role"; setMode(nb); $(`#colorctl [data-m=${nb}]`).focus(); } };
     const tabs = ["replay", "angles"], showTab = (t) => { CL.tab = t; tabs.forEach((k) => { $("#tab-" + k).setAttribute("aria-selected", k === t); $("#tab-" + k).tabIndex = k === t ? 0 : -1; $("#pane-" + k).hidden = k !== t; }); if (t === "angles") { renderClusterBoxes(); if (cur() && !CL.est.angles) clusterEstimate("angles"); } };
     tabs.forEach((k) => ($("#tab-" + k).onclick = () => showTab(k)));
-    $(".tabs").onkeydown = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const nt = CL.tab === "replay" ? "angles" : "replay"; showTab(nt); $("#tab-" + nt).focus(); } };
-    const dsel = (i) => { const ds = i * 24, note = $("#cnote"), d0 = net.d0; if (ds + 24 <= d0 || ds >= d0 + N.hours) { note.textContent = `${fd(dates[i], 1)} is outside the replay, which covers ${fd(N.window.start.slice(0, 10))} to ${fd(N.window.end.slice(0, 10))}. Click a day inside the grey band.`; return; } const hh = Math.max(0, ds - d0); net.setH(hh); note.innerHTML = `Replay moved to hour ${hh}, ${esc(net.when(hh))}. <a href="#net">Go to the replay</a>`; };
+    $(".tabs:not(.ptabs)").onkeydown = (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const nt = CL.tab === "replay" ? "angles" : "replay"; showTab(nt); $("#tab-" + nt).focus(); } };
+    const dsel = (i) => { const ds = i * 24, note = $("#cnote"), d0 = net.d0; if (ds + 24 <= d0 || ds >= d0 + N.hours) { note.textContent = `${fd(dates[i], 1)} is outside the replay, which covers ${fd(N.window.start.slice(0, 10))} to ${fd(N.window.end.slice(0, 10))}. Click a day inside the grey band.`; return; } const hh = Math.max(0, ds - d0); net.setH(hh); note.innerHTML = `Replay moved to hour ${hh}, ${esc(net.when(hh))}. <a href="#net">Go to the replay</a>`; note.querySelector("a").onclick = (e) => { e.preventDefault(); $("#ptab-src").click(); }; };
     L.reg.onPick = dsel;
     renderClusterBoxes();
     if (P.get("tab") === "angles") showTab("angles");
@@ -437,19 +446,24 @@
     box.addEventListener("click", (e) => { const li = e.target.closest("[role=option]"); if (!li) return; if (li.dataset.q) q.value = li.dataset.q; submit(); });
     document.addEventListener("click", function out(e) { if (!q.isConnected) document.removeEventListener("click", out); else if (!f.contains(e.target)) closeBox(); });
     /* options */
-    const ob = $("#optb"), opts = $("#opts"), d0 = $("#d0"), d1 = $("#d1"), tk = $("#t"), sum = () => ($("#optsum").textContent = optSummary());
+    const ob = $("#optb"), opts = $("#opts"), dm = $("#dm"), da = $("#da"), dn = $("#dn"), tk = $("#t"), sum = () => { $("#optsum").textContent = optSummary(); $("#rng").textContent = `Covers ${fd(S.start)} to ${fd(S.end, 1)}${S.clipped ? ". Ends yesterday, the latest day available." : "."}`; };
     ob.onclick = () => { S.optsOpen = !S.optsOpen; opts.hidden = !S.optsOpen; ob.setAttribute("aria-expanded", S.optsOpen); };
-    const days = () => Math.round((Date.parse(d1.value) - Date.parse(d0.value)) / 864e5) + 1;
     const presets = () => f.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(+c.dataset.d === S.days)));
-    f.querySelectorAll(".chip").forEach((c) => (c.onclick = () => { S.days = +c.dataset.d; S.end = yesterday(); S.start = addDays(S.end, -(S.days - 1)); d0.value = S.start; d1.value = S.end; presets(); sum(); }));
-    const dchg = () => { if (d0.value && d1.value) { S.start = d0.value; S.end = d1.value; S.days = days(); presets(); sum(); } };
-    d0.onchange = dchg; d1.onchange = dchg;
+    function range() {
+      const n = Math.max(3, Math.min(120, Math.round(+dn.value) || S.days)), a0 = da.value || yesterday(), y = yesterday();
+      let s = S.mode === "end" ? addDays(a0, -(n - 1)) : S.mode === "start" ? a0 : addDays(a0, -Math.floor(n / 2)), e = addDays(s, n - 1);
+      S.clipped = e > y; if (S.clipped) { e = y; s = addDays(e, -(n - 1)); }
+      S.days = n; S.anchor = a0; S.start = s; S.end = e; presets(); sum();
+    }
+    dm.onchange = () => { S.mode = dm.value; range(); }; da.onchange = range; dn.oninput = range;
+    f.querySelectorAll(".chip").forEach((c) => (c.onclick = () => { dn.value = c.dataset.d; range(); }));
     tk.oninput = () => { S.ticker = tk.value.trim().toUpperCase(); sum(); };
+    range();
     function submit() {
       closeBox(); S.q = q.value.trim(); S.ticker = tk.value.trim().toUpperCase();
       if (!S.q) { setErr("Type a word or two to search for."); q.focus(); return; }
-      if (!d0.value || !d1.value || d1.value < d0.value) { S.optsOpen = true; opts.hidden = false; ob.setAttribute("aria-expanded", "true"); setErr("The end date has to be on or after the start date."); return; }
-      S.start = d0.value; S.end = d1.value; S.est = null; go("preview"); loadEstimate();
+      if (!da.value) { S.optsOpen = true; opts.hidden = false; ob.setAttribute("aria-expanded", "true"); setErr("Pick a date."); return; }
+      range(); S.est = null; go("preview"); loadEstimate();
     }
     f.onsubmit = (e) => { e.preventDefault(); submit(); };
     document.querySelectorAll("[data-try]").forEach((b) => (b.onclick = () => { q.value = b.dataset.try; tk.value = b.dataset.tk || ""; S.ticker = tk.value; sum(); submit(); }));

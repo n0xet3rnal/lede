@@ -110,7 +110,7 @@ def shot(page, name):
 
 def story_ready(page):
     page.wait_for_selector("article.story h1", timeout=20000)
-    page.wait_for_selector("#cchart svg")
+    page.wait_for_selector("#cchart svg", state="attached")
 
 
 def test_search_dropdown_and_keyboard(browser, base):
@@ -156,12 +156,14 @@ def test_options_defaults_and_presets(browser, base):
     assert page.is_hidden("#opts") and page.get_attribute("#optb", "aria-expanded") == "false"
     page.click("#optb")
     assert page.is_visible("#opts")
-    end = page.input_value("#d1")
-    assert end == (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-    assert (pd.Timestamp(end) - pd.Timestamp(page.input_value("#d0"))).days == 59
+    yest = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    assert page.input_value("#da") == yest and page.input_value("#dn") == "60" and page.input_value("#dm") == "end"
     page.click("[data-d='30']")
-    assert (pd.Timestamp(page.input_value("#d1")) - pd.Timestamp(page.input_value("#d0"))).days == 29
-    assert page.get_attribute("[data-d='30']", "aria-pressed") == "true"
+    assert page.input_value("#dn") == "30" and page.get_attribute("[data-d='30']", "aria-pressed") == "true"
+    page.select_option("#dm", "start"); page.fill("#da", "2026-10-01"); page.fill("#dn", "10"); page.dispatch_event("#dn", "input")
+    assert "Oct 1" in page.inner_text("#rng").replace("\xa0", " ") and "Oct 10" in page.inner_text("#rng").replace("\xa0", " ")
+    page.select_option("#dm", "mid"); page.fill("#da", "2026-10-10"); page.fill("#dn", "11"); page.dispatch_event("#dn", "input")
+    assert "Oct 5" in page.inner_text("#rng").replace("\xa0", " ") and "Oct 15" in page.inner_text("#rng").replace("\xa0", " ")
     clean(page)
 
 
@@ -171,7 +173,7 @@ def test_live_end_to_end(browser, base):
     page.goto(base + "/")
     page.click("#optb")
     page.fill("#t", "NVDA")
-    page.fill("#d0", "2026-10-01"); page.fill("#d1", "2026-11-29")
+    page.select_option("#dm", "end"); page.fill("#da", "2026-11-29"); page.fill("#dn", "60"); page.dispatch_event("#dn", "input")
     page.fill("#q", "nvidia")
     page.keyboard.press("Enter")
     page.wait_for_selector("#run")
@@ -182,6 +184,7 @@ def test_live_end_to_end(browser, base):
     shot(page, "loading")
     story_ready(page)
     assert "Nvidia" in page.inner_text("article h1")
+    page.click("#ptab-src")
     assert page.is_visible("#nchart svg") and page.locator(".nd").count() >= 3  # network from the live event
     assert "Not enough coverage" not in page.inner_text("main")
     assert any("/jobs/" in u and "/events" in u for u in page.reqs)
@@ -280,6 +283,7 @@ def test_colour_tone_angles(browser, base):
     for width in (1440, 390):
         page = new_page(browser, base, width)
         page.goto(base + "/?mock=1&state=story")
+        page.wait_for_selector("#ptab-src"); page.click("#ptab-src")
         story_ready(page)
         page.locator("#net").scroll_into_view_if_needed()
         page.evaluate("document.querySelector('#nplay').click()")  # pause any autoplay
@@ -322,6 +326,7 @@ def test_colour_tone_angles(browser, base):
 def test_reduced_motion(browser, base):
     page = new_page(browser, base, reduced_motion="reduce")
     page.goto(base + "/?mock=1&state=story")
+    page.wait_for_selector("#ptab-src"); page.click("#ptab-src")
     story_ready(page)
     # no autoplay: the replay sits at its resting hour and does not move
     h0 = page.input_value("#nrange"); page.wait_for_timeout(700)
@@ -337,7 +342,9 @@ def test_replay_interpolates(browser, base):
     """Playback advances continuously (many frames between whole hours), not in whole-hour jumps."""
     page = new_page(browser, base)
     page.goto(base + "/?mock=1&state=story&hour=0")
+    page.wait_for_selector("#ptab-src"); page.click("#ptab-src")
     story_ready(page)
+    page.select_option("#nview", "time")  # the timeline layout has the moving cursor
     page.evaluate("document.querySelector('#nplay').click()")
     xs = []
     for _ in range(12):

@@ -71,7 +71,7 @@ def test_nt03_contract_keys_and_limits():
     assert p["timing_note"] == sources.TIMING_NOTE
     assert p["hours"] == 72 and all(len(n["hourly"]) == 72 for n in p["nodes"]) and len(p["nodes"]) <= 10
     full = network.network_payload(planted(n_follow=60), T0)
-    assert len(full["nodes"]) <= 30 and len(full["edges"]) <= 40
+    assert len(full["nodes"]) <= 60 and len(full["edges"]) <= 80
     assert all(set(e) == set(SAMPLE["edges"][0]) for e in full["edges"])
     out = {}
     for e in full["edges"]:
@@ -125,9 +125,9 @@ def test_nt07_nov4_shape_1000_domains():
     p = network.network_payload(df, "2026-11-04")
     assert time.time() - t < 10
     assert p["window"]["start"] == "2026-11-04T02:00", p["window"]
-    assert len(p["nodes"]) == 30 and p["nodes"][0]["first_hour"] == 0 and not p["low_confidence"]
+    assert len(p["nodes"]) == 60 and p["nodes"][0]["first_hour"] == 0 and not p["low_confidence"]
     assert sum(n["id"] in {f"d{i}.com" for i in range(8)} for n in p["nodes"][:12]) >= 5
-    assert len(p["edges"]) <= 40
+    assert len(p["edges"]) <= 80
 
 
 def test_nt08_run_story_emits_network():

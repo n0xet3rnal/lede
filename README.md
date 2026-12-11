@@ -25,7 +25,7 @@ Type a topic. Lede reads the open GDELT news archive and draws one page: how big
 | Question | What you get |
 |---|---|
 | How big did the story get, and how fast did it fade? | An attention curve with the start, the peak, the half-life and a plain-language summary. |
-| Who covered it first? | A replay of the first hours, site by site, with arrows from early sites to later ones. |
+| Who covered it first? | A network of up to 60 sites with arrows from early sites to later ones, and a replay of how the story spread. |
 | Who are the early voices, and how do they frame it? | Sites grouped by role, by tone, and by the sub-topics they write about. |
 | Did the market react? | Price, attention and trading volume on one shared time axis. |
 
@@ -103,7 +103,7 @@ As you type, a dropdown shows how your words will be read and suggests themes. A
 
 ![Search with suggestions](docs/screenshots/readme-search.png)
 
-Options (ticker and dates) are behind the **Options** button. The default window is the last 60 days.
+Options (ticker and dates) are behind the **Options** button. Pick the date range as **Ending on** a date, **Starting from** a date, or **Centred on** a date, then set the number of days (3 to 120). The default is the last 60 days, ending yesterday.
 
 ## Cost control
 
@@ -130,13 +130,18 @@ The curve shows the share of all news that mentions your topic, day by day. The 
 
 **Useful for.** Telling a one-day spike from a slow burn, and seeing how quickly attention drains after the peak.
 
-### 2. Who shows it first
+### 2. Who covered it first
 
-Each dot is a site, placed by when it first covered the story. Press **Play** to watch the story spread. Click a site to see its hourly coverage and which sites it tends to come before or after. Turn on **Show lead-lag arrows** to draw those links.
+The page has three tabs: **Attention**, **Who covered it first** and **Market**. The second tab draws each site as a dot, with arrows from earlier sites to the sites that followed them.
+
+- **Layout.** *Network* groups connected sites. *Ripple* puts the first site in the centre and later sites on rings by hours behind. *Timeline* places sites by when they first covered the story.
+- **Replay.** Press **Play** to watch the story spread. A dot travels along an arrow when the later site appears.
+- **Hover** a site to light every site before and after it. **Click** it for its hourly coverage.
+- **Min strength** hides the weaker arrows. **Show lead-lag arrows** turns them all off.
 
 ![The spread network](docs/screenshots/readme-network.png)
 
-**How it works.** A site's first-seen time is its second article inside the surge window. An arrow from A to B appears only when B's coverage reliably follows A's, and only if that pattern beats what shuffled timings produce by chance.
+**How it works.** A site's first-seen time is its second article inside the surge window. An arrow from A to B appears only when B's coverage reliably follows A's, and only if that pattern beats what shuffled timings produce by chance. Lede draws up to 60 sites and 80 arrows.
 
 **Useful for.** Finding the sites that tend to break news, and seeing whether a story spread from a few outlets or appeared everywhere at once.
 
@@ -154,7 +159,7 @@ Each dot is a site, placed by when it first covered the story. Press **Play** to
 
 ### 4. Did the market react?
 
-Pick a ticker. Lede shows its price, the attention curve and trading volume against its usual level, all on one axis. It reports how much volume rose in the three trading days after each attention surge, and tests that against shuffled dates.
+Add a ticker in **Options**. The **Market** tab shows its price, the attention curve and trading volume against its usual level, all on one axis. It reports how much volume rose in the three trading days after each attention surge, and tests that against shuffled dates.
 
 **Useful for.** A quick check of whether news attention lines up with trading activity.
 

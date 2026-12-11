@@ -46,8 +46,10 @@ def test_polish_plurals_and_capitalised_notes(browser, base, k):  # noqa: F811
     _serve_sample(page, ev)
     page.goto(f"{base}/?mock=1&state=story")
     story_ready(page)
-    page.wait_for_selector(".first li")
-    txt = page.inner_text("body").replace("\xa0", " ")
+    txt = ""
+    for tab in ("curve", "src", "mkt"):  # every tab text
+        page.click(f"#ptab-{tab}"); txt += " " + page.inner_text("body")
+    txt = txt.replace("\xa0", " ")
     assert not re.search(r"\b1 (days|sites|surges|articles|groups)\b", txt), re.findall(r"\b1 \w+", txt)
     d, s, a, g = ("day", "site", "article", "surge") if k == 1 else ("days", "sites", "articles", "surges")
     assert f"{k} {d}" in txt and f"{k} {s}" in txt and f"{k} {a}, {k} {g}" in txt

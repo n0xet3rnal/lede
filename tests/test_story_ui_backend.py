@@ -58,7 +58,7 @@ def test_story_emits_network_and_matches():
     story_jobs.run_story(src, st, jid, "nvidia", SPAN, "NVDA", prices_fn=prices)
     by = {e["type"]: e["payload"] for e in st.events_since(jid, 0)}
     n = by["network"]
-    assert 3 <= len(n["nodes"]) <= 30 and 12 <= n["hours"] <= 72 and all(len(x["hourly"]) == n["hours"] for x in n["nodes"])
+    assert 3 <= len(n["nodes"]) <= 60 and 12 <= n["hours"] <= 72 and all(len(x["hourly"]) == n["hours"] for x in n["nodes"])
     ids = {x["id"] for x in n["nodes"]}
     assert all(e["a"] in ids and e["b"] in ids and e["lag_hours"] > 0 and 0 < e["weight"] <= 1 for e in n["edges"])
     assert n["timing_note"].startswith("Order is as seen")

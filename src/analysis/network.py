@@ -17,7 +17,7 @@ FLOOR_H = 0.5            # practical floor (daily 0.2): smoothed independent hou
 MIN_SHIFT_H = 18         # null offsets 18..54 of 72h: >=18h from identity (keeps the trend out of the null), 37 distinct rotations
 MAX_OUT = 3
 NET_PERCENTILE = 99
-MAX_EDGES = 40
+MAX_EDGES = 80
 LOW_NODES, LOW_EDGES, LOW_TOTAL = 6, 2, 40
 FMT = "%Y-%m-%dT%H:%M"
 EPOCH = "1970-01-01"
@@ -44,7 +44,7 @@ def _unit(x):
     return x / nrm if nrm > 1e-12 else np.zeros_like(x)
 
 
-def network_payload(dom_hourly, onset=None, hours=72, max_nodes=30, seed=SEED):
+def network_payload(dom_hourly, onset=None, hours=72, max_nodes=60, seed=SEED):
     """dom_hourly df[ts, domain, n] hourly, onset = lifecycle onset date (str/Timestamp/None) -> contract dict (no 'v').
     window = [start, start+hours): start = surge hour of the onset day (see _window_start). first_hour = hours after FIRST
     SIGHTING (earliest node = 0) of the domain's 2nd article in the window (as clusters.role_clusters). score = normalised

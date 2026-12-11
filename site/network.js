@@ -10,14 +10,14 @@
 
   const ROLES = [
     ["breaker", "Early breaker", "#123C94", "First to cover it, within 6 hours of the surge"],
-    ["fast", "Fast follower", "#4A86E0", "Followed within the first day"],
-    ["late", "Late amplifier", "#A9C2EE", "Joined after a day or more"],
-    ["oneoff", "One-off", "#C9CFD4", "Mentioned it only a few times"],
+    ["fast", "Fast follower", "#1F6FEB", "Followed within the first day"],
+    ["late", "Late amplifier", "#F2A900", "Joined after a day or more"],
+    ["oneoff", "One-off", "#6B7785", "Mentioned it only a few times"],
   ];
   const TONES = [
-    ["negative", "Negative", "#B3362D", "Wording is more negative than most sites"],
-    ["neutral", "Neutral", "#A7B0B8", "About average wording"],
-    ["positive", "Positive", "#1B7F8C", "Wording is more positive than most sites"],
+    ["negative", "Negative", "#D1242F", "Wording is more negative than most sites"],
+    ["neutral", "Neutral", "#6B7785", "About average wording"],
+    ["positive", "Positive", "#0A7F5A", "Wording is more positive than most sites"],
   ];
   const NONE = ["none", "Not rated", "#FFFFFF", ""];
   L.ROLES = ROLES; L.TONES = TONES;
@@ -32,12 +32,12 @@
         <label class="scrub"><span class="sr">Replay hour</span><input id="nrange" type="range" min="0" max="${N.hours - 1}" step="1" value="0"></label>
         <label class="spd">Speed <select id="nspd"><option value="3">1x</option><option value="6">2x</option><option value="12">4x</option></select></label></div>
       <div class="ctl2"><output id="nread" class="nread" for="nrange"></output>
-        <label class="chk"><input type="checkbox" id="narrows"> Show lead-lag arrows</label></div>
+        <span class="ctlr"><label class="spd">Layout <select id="nview"><option value="graph">Network</option><option value="ripple">Ripple</option><option value="time">Timeline</option></select></label><label class="spd">Min strength <input id="nmin" type="range" min="0" max="90" step="5" value="0" aria-label="Hide arrows weaker than this percent"><output id="nminv">0%</output></label><label class="chk"><input type="checkbox" id="narrows"> Show lead-lag arrows</label></span></div>
       <div class="ctl3" id="colorctl"></div>
       <div class="netwrap"><div class="netmain"><div class="chart netchart" id="nchart"></div>
       <p class="honest" id="nnote">${esc(L.cap(N.timing_note || ""))}</p>
       ${N.low_confidence ? `<p class="small lowc">Few events sit behind this view, so read the arrows as hints rather than findings.</p>` : ""}
-      <p class="small netkey">Each dot is a site, placed by when it first covered the story. Dot size is its articles in the current hour; colour is described by the key above. The grey band on the charts above and in the market section is this replay window. Arrow width shows how consistently the later site follows the earlier one.</p></div><aside class="panel" id="npanel" aria-label="Site details"></aside></div>
+      <p class="small netkey">Each dot is a site. An arrow from A to B means B tends to cover the story shortly after A; thicker arrows are more consistent. Switch Layout to Timeline to place sites by when they first covered it. Dot size is its articles in the current hour; colour is described by the key above. The grey band on the charts above and in the market section is this replay window. Arrow width shows how consistently the later site follows the earlier one.</p></div><aside class="panel" id="npanel" aria-label="Site details"></aside></div>
       <div id="ntable"></div></div>`;
   };
 
@@ -49,10 +49,11 @@
     const rm = reduced();
     const el = $("#nchart"), rng = $("#nrange"), play = $("#nplay"), pan = $("#npanel"), read = $("#nread");
     const xmax = Math.max(2, Math.ceil((nodes[nodes.length - 1].first_hour + 1) / 2) * 2);
-    let h = P.has("hour") ? Math.max(0, Math.min(hrs - 1, +P.get("hour") || 0)) : rm ? Math.min(hrs - 1, 12) : 0;
-    let pos = h, sel = P.get("sel") && byId[P.get("sel")] ? P.get("sel") : null, arrows = P.get("arrows") === "1", playing = false, last = 0, refs = {}, nvis = 0, mode = "role", lastFocus = null;
+    let h = P.has("hour") ? Math.max(0, Math.min(hrs - 1, +P.get("hour") || 0)) : hrs - 1;
+    let minW = 0, tr = null, pos = h, sel = P.get("sel") && byId[P.get("sel")] ? P.get("sel") : null, arrows = P.get("arrows") !== "0", playing = false, last = 0, refs = {}, nvis = 0, mode = "role", lastFocus = null;
+    var lay = "graph";
     const vis = (n) => n.first_hour < h + 1;
-    const rOf = (n, hh) => 4.5 + 3.2 * Math.sqrt(n.hourly[hh] || 0);
+    const rOf = (n, hh) => (lay !== "time" ? 1.5 : 1) * (4.5 + 3.2 * Math.sqrt(n.hourly[hh] || 0));
     const rmax = (n) => rOf(n, n.hourly.indexOf(Math.max.apply(null, n.hourly)));
 
     /* colour lookup from the clusters event (roles always, tone only when loaded) */
@@ -77,31 +78,54 @@
       });
       const Ln = lanes.length, off = (k) => (k === 0 ? 0 : k % 2 ? (k + 1) / 2 : -k / 2), lo = Math.min.apply(null, lanes.map((_, k) => off(k)));
       nodes.forEach((n) => { n._y = mt + (off(n._k) - lo + 0.5) * lh; });
-      const H = mt + Ln * lh + 36, ay = H - 26;
+      let H = mt + Ln * lh + 36, ay = H - 26;
+      if (lay !== "time") {
+        H = W < 560 ? 440 : 620;
+        const ps = layoutForce(nodes.map((d) => ({ id: d.id, cluster: 0 })), N.edges.map((e) => ({ a: e.a, b: e.b, sim: 0.35 + 0.65 * Math.min(1, e.weight) })), W, H, 2);
+        nodes.forEach((d, i) => { d._x = ps[i].x; d._y = ps[i].y; });
+        if (lay === "ripple") {
+          const R = Math.min(W / 2 - 90, H / 2 - 30), fm = Math.max(1, nodes[nodes.length - 1].first_hour);
+          nodes.forEach((d, i) => { const r = R * Math.sqrt(d.first_hour / fm), a = i * 2.399963 - 1.2; d._x = W / 2 + r * Math.cos(a); d._y = H / 2 + r * Math.sin(a); });
+        }
+        nodes.forEach((d) => { d._side = d._x > W - 150 ? -1 : d._x < 150 ? 1 : d._x >= W / 2 ? 1 : -1; });
+      }
       let o = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Replay of which sites covered the story, by hour. Use the slider or the arrow keys to step through time."><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0L8,4L0,8z" fill="#44515E"/></marker></defs>`;
-      for (let t = 0; t <= xmax; t += short ? 4 : 2) o += `<line x1="${X(t)}" x2="${X(t)}" y1="${mt - 6}" y2="${ay}" stroke="#E3E8EB"/><text x="${X(t)}" y="${ay + 18}" text-anchor="middle">${t}</text>`;
-      o += `<line x1="0" x2="${W}" y1="${ay}" y2="${ay}" stroke="#121C26"/><text x="${W}" y="${ay + 32}" text-anchor="end" style="fill:#5B6772">Hours after the first sighting</text>`;
+      if (lay === "ripple") { const R = Math.min(W / 2 - 90, H / 2 - 30), fm = Math.max(1, nodes[nodes.length - 1].first_hour); [0.25, 0.5, 0.75, 1].forEach((f) => { const r = R * Math.sqrt(f); o += `<circle cx="${W / 2}" cy="${H / 2}" r="${r.toFixed(1)}" fill="none" stroke="#C3CCD5" stroke-dasharray="2 4"/><text x="${W / 2}" y="${(H / 2 - r - 4).toFixed(1)}" text-anchor="middle" style="fill:#44515E;font-size:12px">${Math.round(fm * f)} h</text>`; }); }
+      if (lay === "time") for (let t = 0; t <= xmax; t += short ? 4 : 2) o += `<line x1="${X(t)}" x2="${X(t)}" y1="${mt - 6}" y2="${ay}" stroke="#E3E8EB"/><text x="${X(t)}" y="${ay + 18}" text-anchor="middle">${t}</text>`;
+      if (lay === "time") o += `<line x1="0" x2="${W}" y1="${ay}" y2="${ay}" stroke="#121C26"/><text x="${W}" y="${ay + 32}" text-anchor="end" style="fill:#5B6772">Hours after the first sighting</text>`;
       o += `<g id="nedges">${N.edges.map((e, i) => { const A = byId[e.a], B = byId[e.b]; if (!A || !B) return ""; const dx = B._x - A._x, dy = B._y - A._y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, sx = A._x + ux * 9, sy = A._y + uy * 9, ex = B._x - ux * 12, ey = B._y - uy * 12, cx = (sx + ex) / 2 - uy * len * 0.14, cy = (sy + ey) / 2 + ux * len * 0.14, d = `M${sx.toFixed(1)},${sy.toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
         return `<g class="ed" data-i="${i}"><path class="eh" d="${d}" fill="none" stroke="transparent" stroke-width="14"/><path class="ev" d="${d}" fill="none" stroke-width="${(1 + e.weight * 3.5).toFixed(1)}" marker-end="url(#ah)"/></g>`; }).join("")}</g>`;
-      o += `<line id="ncur" x1="0" x2="0" y1="${mt - 6}" y2="${ay}" stroke="#121C26" stroke-dasharray="3 3"/>`;
+      if (lay === "time") o += `<line id="ncur" x1="0" x2="0" y1="${mt - 6}" y2="${ay}" stroke="#121C26" stroke-dasharray="3 3"/>`;
       nodes.forEach((n) => { const lx = n._side * (rmax(n) + 6), anc = n._side > 0 ? "start" : "end", t = esc(nodeLabel(n.id, short));
         o += `<g class="nd" data-id="${esc(n.id)}" role="button" transform="translate(${n._x.toFixed(1)},${n._y.toFixed(1)})"><circle class="hit" r="19" fill="transparent"/><circle class="ring" r="0"/><circle class="dot" r="10"/><text class="halo lbl" x="${lx}" y="4" text-anchor="${anc}">${t}</text><text class="lbl" x="${lx}" y="4" text-anchor="${anc}">${t}</text></g>`; });
-      o += `</svg>`; el.__X = X; el.__ay = ay; return o;
+      o += `</svg>`; el.__X = lay === "time" ? X : null; el.__ay = ay; return o;
     }
     function cacheRefs() { refs.nd = {}; el.querySelectorAll(".nd").forEach((g) => (refs.nd[g.dataset.id] = g)); refs.ed = Array.from(el.querySelectorAll(".ed")); refs.cur = $("#ncur", el); }
 
     /* integer-hour state: classes, sizes (eased by CSS), edges, readout */
+    let up = new Set(), dn = new Set();
+    function trace(id) {
+      tr = id; up = new Set(id ? [id] : []); dn = new Set(id ? [id] : []);
+      if (!id) return;
+      for (let ch = true; ch;) { ch = false; N.edges.forEach((e) => { if (up.has(e.b) && !up.has(e.a)) { up.add(e.a); ch = true; } if (dn.has(e.a) && !dn.has(e.b)) { dn.add(e.b); ch = true; } }); }
+    }
+    function pulse(i) {
+      const p = refs.ed[i] && refs.ed[i].querySelector(".ev"), svg = el.querySelector("svg"); if (!p || !svg || rm) return;
+      const c = document.createElementNS(SVGNS, "circle"); c.setAttribute("r", 4.5); c.setAttribute("class", "pulse");
+      c.innerHTML = `<animateMotion dur="0.8s" path="${p.getAttribute("d")}" fill="freeze"/>`; svg.appendChild(c); setTimeout(() => c.remove(), 900);
+    }
     function update() {
       nvis = 0; lookups();
       nodes.forEach((n) => {
         const g = refs.nd[n.id]; if (!g) return; const v = vis(n), s = sel === n.id, k = keyOf(n); if (v) nvis++;
-        g.setAttribute("class", "nd" + (v ? " on" : " off") + (s ? " sel" : "") + (v && h - n.first_hour < 1.5 ? " new" : "")); g.dataset.c = k;
+        g.setAttribute("class", "nd" + (v ? " on" : " off") + (s ? " sel" : "") + (v && h - n.first_hour < 1.5 ? " new" : "") + (tr && !up.has(n.id) && !dn.has(n.id) ? " dim" : "")); g.dataset.c = k;
         g.setAttribute("tabindex", v ? "0" : "-1"); g.setAttribute("aria-hidden", v ? "false" : "true"); g.setAttribute("aria-pressed", s ? "true" : "false");
         const r = v ? rOf(n, h) : 3.5; g.querySelector(".dot").style.transform = `scale(${(r / 10).toFixed(3)})`; g.querySelector(".ring").setAttribute("r", (r + 6).toFixed(1));
         g.setAttribute("aria-label", `${n.id}, ${mode === "tone" ? "tone" : "role"}: ${nameOf(k).toLowerCase()}, first seen at hour ${f1(n.first_hour)}, ${n.hourly[h]} ${n.hourly[h] === 1 ? "article" : "articles"} this hour${v ? "" : " (not yet covered)"}`);
       });
-      refs.ed.forEach((g) => { const e = N.edges[+g.dataset.i], on = arrows && vis(byId[e.b]), touch = sel && (e.a === sel || e.b === sel);
-        g.setAttribute("class", "ed" + (on ? "" : " hide") + (touch ? " hot" : sel ? " dim" : "")); });
+      refs.ed.forEach((g) => { const e = N.edges[+g.dataset.i], on = arrows && vis(byId[e.b]) && e.weight * 100 >= minW, f = sel || tr, touch = f && (tr ? up.has(e.a) && up.has(e.b) || dn.has(e.a) && dn.has(e.b) : e.a === sel || e.b === sel);
+        g.setAttribute("class", "ed" + (on ? "" : " hide") + (touch ? " hot" : f ? " dim" : "")); });
+      if (playing) N.edges.forEach((e, i) => { const b = byId[e.b]; if (arrows && e.weight * 100 >= minW && b.first_hour >= h && b.first_hour < h + 1 && vis(byId[e.a])) pulse(i); });
       read.textContent = `Hour ${h} – ${when(h)} · ${nvis} of ${L.pl(nodes.length, "site")} so far`;
       panelBars();
     }
@@ -159,7 +183,10 @@
     play.onclick = () => (playing ? stop() : start());
     rng.oninput = () => { stop(); setPos(+rng.value, true); };
     const step = (d) => { stop(); setPos(Math.round(pos) + d); };
-    $("#narrows").checked = arrows; $("#narrows").onchange = (e) => { arrows = e.target.checked; update(); };
+    el.addEventListener("pointerover", (e) => { const g = e.target.closest(".nd"); if (g && g.classList.contains("on") && tr !== g.dataset.id) { trace(g.dataset.id); update(); } });
+    el.addEventListener("pointerout", (e) => { if (tr && e.target.closest(".nd") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".nd"))) { trace(null); update(); } });
+    $("#nmin").oninput = (e) => { minW = +e.target.value; $("#nminv").textContent = minW + "%"; update(); };
+    $("#nview").onchange = (e) => { lay = e.target.value; draw(); }; $("#narrows").checked = arrows; $("#narrows").onchange = (e) => { arrows = e.target.checked; update(); };
     el.addEventListener("click", (e) => { const g = e.target.closest(".nd"); if (g && g.classList.contains("on")) { lastFocus = g; select(g.dataset.id); } });
     el.addEventListener("keydown", (e) => {
       const g = e.target.closest && e.target.closest(".nd");
@@ -175,7 +202,6 @@
     $("#ntable").innerHTML = L.tableHTML(["Site", "First seen (hour)", "Behind leader (h)", "Articles", "Busiest hour"], nodes.map((n) => [esc(n.id), f1(n.first_hour), f1(n.first_hour - lead.first_hour), n.articles, n.hourly.indexOf(Math.max.apply(null, n.hourly))])) +
       (N.edges.length ? L.tableHTML(["Earlier site", "Later site", "Typical gap (h)", "Strength"], N.edges.map((e) => [esc(e.a), esc(e.b), f1(e.lag_hours), Math.round(e.weight * 100) + "%"]), "Show the lead-lag pairs") : "");
     panelShell(); draw(); buildMarkers();
-    if (!rm && !P.has("hour") && "IntersectionObserver" in window) { const io = new IntersectionObserver((en) => { if (en[0].isIntersecting) { io.disconnect(); if (!playing && pos === 0) start(); } }, { threshold: 0.5 }); io.observe(el); }
 
     const api = {
       setH: (v) => { stop(); setPos(v, true); }, N, when, hrs, d0,
@@ -188,7 +214,8 @@
   /* ---------- angles: a small deterministic force layout ---------- */
   const PAL = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#6F4E9B", "#7A7A7A"];
   const clusterColor = (c, k) => (c.label === "Other" ? "#9AA6B0" : PAL[k % PAL.length]);
-  function layoutForce(nodes, edges, W, H) {
+  function layoutForce(nodes, edges, W, H, k) {
+    k = k || 1;
     const n = nodes.length, idx = {}; nodes.forEach((d, i) => (idx[d.id] = i));
     const cl = [...new Set(nodes.map((d) => d.cluster))].sort((a, b) => a - b);
     const px = [], py = [], vx = new Array(n).fill(0), vy = new Array(n).fill(0);
@@ -196,8 +223,8 @@
     const E = edges.filter((e) => e.a in idx && e.b in idx).map((e) => [idx[e.a], idx[e.b], e.sim]);
     for (let it = 0; it < 320; it++) {
       const cool = 1 - it / 320;
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let dx = px[i] - px[j], dy = py[i] - py[j], d2 = dx * dx + dy * dy + 0.01, f = 2600 / d2, d = Math.sqrt(d2); dx /= d; dy /= d; vx[i] += dx * f; vy[i] += dy * f; vx[j] -= dx * f; vy[j] -= dy * f; }
-      E.forEach(([a, b, s]) => { const dx = px[b] - px[a], dy = py[b] - py[a], d = Math.hypot(dx, dy) + 0.01, f = (d - 70 * (1.2 - s)) * 0.02 * s; vx[a] += (dx / d) * f; vy[a] += (dy / d) * f; vx[b] -= (dx / d) * f; vy[b] -= (dy / d) * f; });
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let dx = px[i] - px[j], dy = py[i] - py[j], d2 = dx * dx + dy * dy + 0.01, f = 2600 * k * k / d2, d = Math.sqrt(d2); dx /= d; dy /= d; vx[i] += dx * f; vy[i] += dy * f; vx[j] -= dx * f; vy[j] -= dy * f; }
+      E.forEach(([a, b, s]) => { const dx = px[b] - px[a], dy = py[b] - py[a], d = Math.hypot(dx, dy) + 0.01, f = (d - 70 * k * (1.2 - s)) * 0.02 * s; vx[a] += (dx / d) * f; vy[a] += (dy / d) * f; vx[b] -= (dx / d) * f; vy[b] -= (dy / d) * f; });
       for (let i = 0; i < n; i++) { vx[i] += (W / 2 - px[i]) * 0.004; vy[i] += (H / 2 - py[i]) * 0.006; px[i] += Math.max(-8, Math.min(8, vx[i])) * cool; py[i] += Math.max(-8, Math.min(8, vy[i])) * cool; vx[i] *= 0.6; vy[i] *= 0.6; }
     }
     const x0 = Math.min.apply(null, px), x1 = Math.max.apply(null, px), y0 = Math.min.apply(null, py), y1 = Math.max.apply(null, py), m = 56;
